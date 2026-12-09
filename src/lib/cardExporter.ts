@@ -46,7 +46,7 @@ interface CardPalette {
 }
 
 const BUTTERMILK_LIGHT: CardPalette = {
-  bg: '#FAFAF6',
+  bg: '#F6F4ED',
   surface: '#FFFFFF',
   tileBg: '#F7F4EC',
   tileBorder: '#EAE4D6',
@@ -60,14 +60,14 @@ const BUTTERMILK_LIGHT: CardPalette = {
   barHatch: 'rgba(21, 102, 73, 0.16)',
   barOrch: '#2C2A27',
   botanical: '#156649',
-  sage: '#ECF6F1',
+  sage: '#E6E9DC',
   sageBorder: '#D4EADF',
   honey: '#9A6112',
   clay: '#A8382E',
 };
 
 const EDITORIAL_INK_DARK: CardPalette = {
-  bg: '#173424',
+  bg: '#233C31',
   surface: '#203e2d',
   tileBg: '#284835',
   tileBorder: '#32302B',

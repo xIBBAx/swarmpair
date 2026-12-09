@@ -206,12 +206,6 @@ input[type="range"].editorial-slider::-moz-range-thumb {
   background: var(--slider-thumb-color);
 }
 
-input[type="range"].editorial-slider:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(184, 176, 160, 0.25);
-  border-radius: 4px;
-}
-
 /* Native Modal <dialog> — Linear/Apple Floating Sheet Aesthetic */
 dialog.editorial-dialog {
   padding: 0;
@@ -277,34 +271,6 @@ dialog.editorial-drawer::backdrop {
   backdrop-filter: blur(2px);
   overflow: hidden;
   overscroll-behavior: contain;
-}
-
-/* Soft, refined form & keyboard focus states (zero harsh black outline boxes) */
-input:not([type="range"]),
-select,
-textarea {
-  outline: none;
-  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
-}
-
-input:not([type="range"]):focus,
-select:focus,
-textarea:focus {
-  outline: none;
-  border-color: #B8B0A0;
-  box-shadow: 0 0 0 3px rgba(184, 176, 160, 0.20);
-}
-
-button:focus,
-a:focus {
-  outline: none;
-}
-
-button:focus-visible,
-a:focus-visible,
-[tabindex]:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px #FBF9F2, 0 0 0 3.5px #B8B0A0;
 }
 
 .editorial-scroll {

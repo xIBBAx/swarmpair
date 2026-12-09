@@ -71,4 +71,74 @@ test('the 3D model loads on request and rotates from its center', async ({
   await expect
     .poll(async () => Math.abs((await angle()) - beforeDrag))
     .toBeGreaterThan(0.2);
+  const beforeStep = await angle();
+  await page.getByRole('button', { name: 'Rotate right 15 degrees' }).click();
+  await expect
+    .poll(async () => (await angle()) - beforeStep)
+    .toBeCloseTo(Math.PI / 12, 1);
+});
+
+test('pointer focus stays plain and keyboard focus identifies the rate search', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Rate sheet', exact: true }).click();
+  const field = page.getByRole('textbox', { name: 'Find a model or provider' });
+  await field.click();
+  await expect(field).toHaveCSS('box-shadow', 'none');
+  await expect(field).toHaveCSS('outline-style', 'none');
+  await expect(page.locator('.rate-search')).toHaveCSS(
+    'border-bottom-width',
+    '1px',
+  );
+  await field.press('Shift+Tab');
+  await expect(
+    page.getByRole('button', { name: 'Close rate sheet' }),
+  ).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(field).toBeFocused();
+  await expect(page.locator('.rate-search')).toHaveCSS(
+    'border-bottom-width',
+    '2px',
+  );
+  await field.fill('MiMo');
+  await page.getByRole('button', { name: 'Clear search', exact: true }).click();
+  await expect(field).toHaveValue('');
+  await expect(field).toBeFocused();
+});
+
+test('studio framing and reversible entry keep the page in place', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const studio = page.locator('.unit-stage');
+  const workbench = page.locator('#workbench');
+  const top = () =>
+    workbench.evaluate((el) =>
+      Math.round(el.getBoundingClientRect().top + scrollY),
+    );
+  const before = await top();
+  await page.getByRole('button', { name: 'View in 3D' }).click();
+  await expect(studio).toHaveAttribute('data-phase', 'active', {
+    timeout: 25000,
+  });
+  const helper = studio.getByRole('button', { name: 'Helper', exact: true });
+  await helper.click();
+  await expect(helper).toHaveAttribute('aria-pressed', 'true');
+  await expect(studio.locator('.orbit-hint')).toHaveText(
+    'Carries out a smaller task',
+  );
+  await page.getByRole('button', { name: 'Close 3D' }).click();
+  await expect(studio).toHaveAttribute('data-phase', 'closing');
+  await page.getByRole('button', { name: 'View in 3D' }).click();
+  await expect(studio).toHaveAttribute('data-phase', 'active');
+  await expect(
+    studio.getByRole('button', { name: 'Pair', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(studio.locator('model-viewer')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(studio).toHaveAttribute('data-phase', 'poster');
+  await expect(studio.locator('model-viewer')).toHaveCount(0);
+  expect(await top()).toBe(before);
 });

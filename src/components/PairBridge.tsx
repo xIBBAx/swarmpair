@@ -84,12 +84,6 @@ export function PairBridge({
     >
       <div className="estimate-head">
         <h2 id="estimate-heading">Pair estimate</h2>
-        <span className="panel-glyph" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
-        </span>
       </div>
       <div className="estimate-body">
         {economics ? (

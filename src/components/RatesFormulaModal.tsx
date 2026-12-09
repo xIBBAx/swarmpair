@@ -17,6 +17,7 @@ export function RatesFormulaModal({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState('');
+  const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (open && !dialog.current?.open) {
       setQuery('');
@@ -64,13 +65,28 @@ export function RatesFormulaModal({
         <div className="rate-search">
           <Search size={15} />
           <input
+            ref={search}
             autoComplete="off"
             aria-label="Find a model or provider"
             placeholder="Find a model or provider"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <span>{models.length} models</span>
+          {query && (
+            <button
+              className="clear-search"
+              aria-label="Clear search"
+              onClick={() => {
+                setQuery('');
+                search.current?.focus();
+              }}
+            >
+              <X size={14} />
+            </button>
+          )}
+          <span aria-live="polite">
+            {models.length} {models.length === 1 ? 'model' : 'models'}
+          </span>
         </div>
         <table className="price-table">
           <caption className="sr-only">
@@ -118,10 +134,7 @@ export function RatesFormulaModal({
           </tbody>
         </table>
         {!models.length && (
-          <p className="rate-empty">
-            No matches.{' '}
-            <button onClick={() => setQuery('')}>Clear search</button>
-          </p>
+          <p className="rate-empty">No models match this search.</p>
         )}
         <details className="rate-notes">
           <summary>

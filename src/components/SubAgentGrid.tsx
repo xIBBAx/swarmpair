@@ -11,7 +11,7 @@ import { formatUsd } from '../lib/economics';
 import { ProviderLogo } from './ProviderLogo';
 
 interface SubAgentGridProps {
-  view: 'cards' | 'table';
+  view: 'list' | 'table';
   orchestrator: ModelSpec;
   pairings: EnrichedPairing[];
   selectedPairingId: string | null;
@@ -137,38 +137,43 @@ export function SubAgentGrid({
                     <span className="helper-provider">{subAgent.provider}</span>
                     <h3>{subAgent.name}</h3>
                   </div>
-                  <span className="selection-dot" aria-hidden="true">
-                    {selected && <Check size={10} strokeWidth={3} />}
-                  </span>
+                  {selected && (
+                    <Check
+                      className="record-check"
+                      size={14}
+                      strokeWidth={2.2}
+                      aria-hidden="true"
+                    />
+                  )}
                 </div>
                 <p className="helper-role">{pairing.primaryRole}</p>
-                <div className="helper-meta">
-                  <span title={subAgent.speedTier}>
-                    <Activity size={13} />
-                    {subAgent.avgTokPerSec
-                      ? `${subAgent.avgTokPerSec} tokens/s`
-                      : subAgent.speedTier}
-                  </span>
-                  <span title={pairing.effortGuidance ?? subAgent.effortNote}>
-                    Effort <strong>{effort}</strong>
-                  </span>
+                <div className="helper-facts">
+                  <div className="helper-meta">
+                    <span title={subAgent.speedTier}>
+                      <Activity size={13} />
+                      {subAgent.avgTokPerSec
+                        ? `${subAgent.avgTokPerSec} tokens/s`
+                        : subAgent.speedTier}
+                    </span>
+                    <span title={pairing.effortGuidance ?? subAgent.effortNote}>
+                      Effort <strong>{effort}</strong>
+                    </span>
+                  </div>
+                  <details className="trait-disclosure">
+                    <summary>
+                      Trade-offs <ChevronDown size={12} />
+                    </summary>
+                    <dl>
+                      <dt>Strength</dt>
+                      <dd>{item.topUnderrated.label}</dd>
+                      <dt>Watch for</dt>
+                      <dd>{item.topOverrated.label}</dd>
+                    </dl>
+                  </details>
                 </div>
-                <details className="trait-disclosure">
-                  <summary>
-                    Strength &amp; trade-off <ChevronDown size={12} />
-                  </summary>
-                  <dl>
-                    <dt>Strength</dt>
-                    <dd>{item.topUnderrated.label}</dd>
-                    <dt>Watch for</dt>
-                    <dd>{item.topOverrated.label}</dd>
-                  </dl>
-                </details>
                 <div className="card-price">
-                  <span>
-                    Paired cost <small>/ 1M tokens</small>
-                  </span>
                   <strong>{formatUsd(economics.blendedCost)}</strong>
+                  <span>paired / 1M tokens</span>
                 </div>
                 <div className="helper-footer">
                   <button

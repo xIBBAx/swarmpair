@@ -22,9 +22,13 @@ export function OrchestratorTabs({
     >
       <div className="section-heading">
         <div className="step-heading">
-          <span className="step-index" aria-hidden="true">
-            01
-          </span>
+          <img
+            className="role-portrait"
+            src="/models/main.webp"
+            alt=""
+            width="50"
+            height="50"
+          />
           <h2 id="planner-heading">Choose a main AI</h2>
         </div>
         <span className="rate-key">Input / output prices per 1M tokens</span>

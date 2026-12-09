@@ -21,7 +21,7 @@ import {
   formatUsd,
 } from './lib/economics';
 import { readPairLink, makePairLink } from './lib/pairLink';
-import { ArrowDownRight, LayoutGrid, Rows3 } from 'lucide-react';
+import { ArrowDownRight, List, Rows3 } from 'lucide-react';
 import { PairingLabHero } from './components/PairingLabHero';
 import { Header } from './components/Header';
 import { OrchestratorTabs } from './components/OrchestratorTabs';
@@ -71,7 +71,7 @@ export function App() {
     ...(shared?.assumptions ?? DEFAULT_ASSUMPTIONS),
   });
   const [selectedHarness, setSelectedHarness] = useState<string>('All');
-  const [helperView, setHelperView] = useState<'cards' | 'table'>('cards');
+  const [helperView, setHelperView] = useState<'list' | 'table'>('list');
   const [sortBy, setSortBy] = useState<GridSortOption>('cost');
 
   const [votedPairs, setVotedPairs] = useState<Record<string, boolean>>(() =>
@@ -410,9 +410,13 @@ export function App() {
           <div className="helper-library" id="helpers">
             <div className="helper-heading">
               <div className="step-heading">
-                <span className="step-index" aria-hidden="true">
-                  02
-                </span>
+                <img
+                  className="role-portrait"
+                  src="/models/helper.webp"
+                  alt=""
+                  width="50"
+                  height="50"
+                />
                 <h2>Choose a helper</h2>
               </div>
               <span className="helper-count">
@@ -433,12 +437,12 @@ export function App() {
                 aria-label="Helper layout"
               >
                 <button
-                  aria-pressed={helperView === 'cards'}
-                  onClick={() => setHelperView('cards')}
-                  aria-label="Card view"
-                  title="Card view"
+                  aria-pressed={helperView === 'list'}
+                  onClick={() => setHelperView('list')}
+                  aria-label="List view"
+                  title="List view"
                 >
-                  <LayoutGrid size={14} />
+                  <List size={14} />
                 </button>
                 <button
                   aria-pressed={helperView === 'table'}

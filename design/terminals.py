@@ -7,9 +7,11 @@ from mathutils import Vector
 from pathlib import Path
 from math import sin, cos, pi
 
-if "--" not in sys.argv or len(sys.argv[sys.argv.index("--") + 1 :]) != 1:
-    raise ValueError("Pass an output directory after --")
-dest = Path(sys.argv[-1]).resolve()
+args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+if len(args) not in (1, 2) or (len(args) == 2 and args[1] != "--portraits"):
+    raise ValueError("Pass an output directory and optionally --portraits after --")
+dest = Path(args[0]).resolve()
+portraits_only = len(args) == 2
 dest.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -317,42 +319,43 @@ tube(
     wire,
 )
 cyl("Helper patch jack", (-0.8, -0.19, 0.35), 0.079, 0.11, dark, small, "X")
-# Consolidate by material to keep draw calls and asset size low on mobile.
-bpy.ops.object.select_all(action="DESELECT")
-objects = [o for o in bpy.context.scene.objects if o.type in ("MESH", "CURVE", "FONT")]
-for o in objects:
-    o.select_set(True)
-bpy.context.view_layer.objects.active = objects[0]
-bpy.ops.object.convert(target="MESH")
-objects = list(bpy.context.selected_objects)
-for m in list(bpy.data.materials):
-    batch = [
-        o
-        for o in objects
-        if bpy.data.objects.get(o.name) and o.data.materials and o.data.materials[0] == m
-    ]
-    if not batch:
-        continue
-    for o in batch:
-        mw = o.matrix_world.copy()
-        o.parent = None
-        o.matrix_world = mw
+if not portraits_only:
+    # Consolidate by material to keep draw calls and asset size low on mobile.
     bpy.ops.object.select_all(action="DESELECT")
-    for o in batch:
+    objects = [o for o in bpy.context.scene.objects if o.type in ("MESH", "CURVE", "FONT")]
+    for o in objects:
         o.select_set(True)
-    bpy.context.view_layer.objects.active = batch[0]
-    # Reset the per-material list after joining because Blender invalidates joined object handles.
-    bpy.ops.object.join()
-    batch[0].name = m.name
-    objects = [o for o in bpy.context.scene.objects if o.type == "MESH"]
-bpy.ops.export_scene.gltf(
-    filepath=str(dest / "terminals.glb"),
-    export_format="GLB",
-    export_animations=False,
-    export_texcoords=False,
-    export_cameras=False,
-    export_lights=False,
-)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.object.convert(target="MESH")
+    objects = list(bpy.context.selected_objects)
+    for m in list(bpy.data.materials):
+        batch = [
+            o
+            for o in objects
+            if bpy.data.objects.get(o.name) and o.data.materials and o.data.materials[0] == m
+        ]
+        if not batch:
+            continue
+        for o in batch:
+            mw = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = mw
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in batch:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = batch[0]
+        # Reset the per-material list after joining because Blender invalidates joined object handles.
+        bpy.ops.object.join()
+        batch[0].name = m.name
+        objects = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    bpy.ops.export_scene.gltf(
+        filepath=str(dest / "terminals.glb"),
+        export_format="GLB",
+        export_animations=False,
+        export_texcoords=False,
+        export_cameras=False,
+        export_lights=False,
+    )
 sc = bpy.context.scene
 world = bpy.data.worlds.new("Softbox studio")
 sc.world = world
@@ -401,4 +404,19 @@ sc.render.image_settings.color_mode = "RGBA"
 sc.render.filepath = str(dest / "terminals.webp")
 sc.render.image_settings.file_format = "WEBP"
 sc.render.image_settings.quality = 88
-bpy.ops.render.render(write_still=True)
+if portraits_only:
+    ground.hide_render = True
+    sc.render.resolution_x = sc.render.resolution_y = 180
+    sc.cycles.samples = 32
+    for name, group, height, scale in [("main", big, 1.42, 3.53), ("helper", small, 0.69, 2.14)]:
+        for obj in sc.objects:
+            if obj.type in ("MESH", "CURVE", "FONT") and obj != ground:
+                obj.hide_render = obj.parent != group
+        target = group.location + Vector((0, 0, height))
+        cam.location = target + Vector((2.4, -11, 3.8))
+        aim(cam, target)
+        cam.data.ortho_scale = scale
+        sc.render.filepath = str(dest / f"{name}.webp")
+        bpy.ops.render.render(write_still=True)
+else:
+    bpy.ops.render.render(write_still=True)
