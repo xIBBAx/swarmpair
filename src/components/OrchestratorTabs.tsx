@@ -14,7 +14,7 @@ export function OrchestratorTabs({
   assumptions: WorkloadAssumptions;
 }) {
   return (
-    <section className="planner-section" aria-labelledby="planner-title">
+    <section id="planner" className="planner-section" aria-labelledby="planner-title">
       <div className="section-line">
         <h2 id="planner-title">Choose a main AI</h2>
         <span>Estimated solo cost per 750k English words</span>

@@ -95,6 +95,7 @@ export function PairEstimate({
       <aside
         className="estimate-panel"
         id="estimate"
+        tabIndex={-1}
         ref={ref}
         aria-labelledby="estimate-title"
         data-direction={e?.delta.direction ?? 'neutral'}

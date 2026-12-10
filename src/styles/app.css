@@ -1557,3 +1557,113 @@ textarea {
     animation: none;
   }
 }
+
+.hero-actions,
+.walk-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.guided-view {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.guided-view > .workbench-page {
+  overflow: auto;
+  scroll-padding: 14px;
+  overscroll-behavior: contain;
+}
+.guided-view .estimate-panel {
+  position: relative;
+  top: auto;
+  max-height: none;
+}
+.guided-view .mobile-estimate-link {
+  display: none;
+}
+[data-guided='true'] {
+  outline: 2px solid var(--checkpoint-border);
+  outline-offset: 4px;
+}
+.walkthrough {
+  background: var(--paper-subtle);
+  border-top: 1px solid var(--checkpoint-border);
+  max-height: 55dvh;
+  overflow: auto;
+}
+.walk-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 22px;
+  padding-block: 10px 14px;
+  align-items: center;
+}
+.walk-chapters {
+  display: flex;
+  gap: 4px;
+  grid-column: 1/-1;
+}
+.walk-chapters button {
+  flex: 1;
+  border-top: 2px solid var(--rule-strong);
+  padding: 6px 0;
+  text-align: left;
+  color: var(--ink-secondary);
+  font: 550 12px var(--sans);
+}
+.walk-chapters [aria-current='step'] {
+  border-color: var(--accent-green);
+  color: var(--accent-green);
+}
+.walk-copy h2 {
+  font-size: 25px;
+  outline: none;
+}
+.walk-copy h2 small {
+  display: block;
+  margin-bottom: 4px;
+  font: 500 10px var(--mono);
+  color: var(--ink-secondary);
+}
+.walk-copy p {
+  font-size: 13px;
+  line-height: 1.45;
+  margin-top: 3px;
+  max-width: 78ch;
+  overflow-wrap: anywhere;
+}
+.walk-return {
+  position: fixed;
+  z-index: 6;
+  top: 10px;
+  left: 12px;
+}
+.walk-key:not(:focus-visible) {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  .walk-inner {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    padding-block: 6px 8px;
+  }
+  .walk-chapters button {
+    min-height: 32px;
+  }
+  .walk-copy h2 {
+    font-size: 22px;
+  }
+  .walk-actions {
+    justify-content: flex-end;
+  }
+  .walk-actions .button {
+    min-height: 38px;
+  }
+}

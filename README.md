@@ -17,6 +17,7 @@ Open the local address printed by Vite. For a production build, run `npm run bui
 
 ## Using the workbench
 
+- Select **Take a walkthrough** to try the handoff, choose a planner and helper, adjust the estimate, and write a starter prompt. Jump to any step or leave with your choices intact. [Open the local walkthrough](http://127.0.0.1:5173/#walkthrough).
 - Try one of three local examples. The main AI plans, the helper carries out the agreed work, and the brass checkpoint lets you approve or change direction. **Watch through** plays an example. Only an explicit click marks it reviewed. Reduced motion shows the outcome immediately and offers **Review steps**.
 - Compare five main models and 30 preset pairs. Each helper’s **Details & setup** opens in place with strengths, trade-offs and starter configurations for OpenCode or Claude Code. Configure the provider and model IDs supported by your own tool.
 - Move the slider from helper only to main only. The reference estimate holds the total text budget constant, weights each model’s read, cached-read and write prices, then allocates the budget between them. The reference snapshot is dated December 9, 2026. A million tokens is roughly 750,000 English words. The 10-page example assumes 7,500 words across all reads and writes.

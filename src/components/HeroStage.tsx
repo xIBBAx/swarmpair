@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'preact/hooks';
-import { ArrowDown, ArrowRight, Check } from 'lucide-preact';
+import { ArrowDown, ArrowRight, Check, Compass } from 'lucide-preact';
 import { OVERSIGHT, SCENARIOS, type Oversight } from '../data/workbench';
 import type { EnrichedPairing, HandoffState, ModelSpec, ScenarioId } from '../types/swarmpair';
 import { deltaLabel, formatUsd } from '../lib/economics';
+import type { WalkthroughStep } from './Walkthrough';
 import { BotHardware } from './BotHardware';
 import { Button } from './Controls';
 
 interface Props {
+  onWalkthrough: () => void;
+  tourStep: WalkthroughStep | null;
+  onGuidedHandoff: (state: HandoffState) => void;
   main: ModelSpec;
   pair: EnrichedPairing | null;
   share: number;
@@ -45,7 +49,16 @@ function describe(stage: HandoffState, tweak: 0 | 1, share: number) {
   }
 }
 
-export function HeroStage({ main, pair, share, oversight, onOversight }: Props) {
+export function HeroStage({
+  main,
+  pair,
+  share,
+  oversight,
+  onOversight,
+  onWalkthrough,
+  tourStep,
+  onGuidedHandoff,
+}: Props) {
   const [run, setRun] = useState<Run>(idle);
   const [rules, setRules] = useState(false);
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -118,6 +131,13 @@ export function HeroStage({ main, pair, share, oversight, onOversight }: Props) 
       setRun({ ...run, stage: { ...stage, approved: true } });
     } else setRules(!rules);
   }
+  useEffect(() => {
+    if (tourStep === 'handoff' && pair && phase === 'idle') start('page');
+  }, [tourStep, pair?.pairing.id, phase]);
+
+  useEffect(() => {
+    if (tourStep === 'handoff') onGuidedHandoff(stage);
+  }, [tourStep, stage, onGuidedHandoff]);
   const gateLabel =
     phase === 'awaiting-human'
       ? stage.gate === 'plan'
@@ -149,11 +169,25 @@ export function HeroStage({ main, pair, share, oversight, onOversight }: Props) 
           One AI plans. A faster helper does the legwork. Choose where to step in and see what the two
           would cost.
         </p>
-        <a className="button primary" href="#workbench">
-          Build a pair <ArrowDown size={16} strokeWidth={1.6} />
-        </a>
+        <div className="hero-actions">
+          <a className="button primary" href="#workbench">
+            Build a pair <ArrowDown size={16} strokeWidth={1.6} />
+          </a>
+          {!tourStep && (
+            <Button id="start-walkthrough" className="text-action" onClick={onWalkthrough}>
+              <Compass size={16} strokeWidth={1.6} />
+              Take a walkthrough
+            </Button>
+          )}
+        </div>
       </div>
-      <div className="live-stage" aria-label="Live handoff example" data-phase={phase}>
+      <div
+        className="live-stage"
+        id="handoff"
+        tabIndex={-1}
+        aria-label="Live handoff example"
+        data-phase={phase}
+      >
         <BotHardware
           main={main.shortName}
           helper={pair?.subAgent.shortName ?? 'Select a helper'}

@@ -16,6 +16,8 @@ import { readPairLink } from './lib/pairLink';
 import { RunYourPair } from './components/RunYourPair';
 import { QuietFooter } from './components/QuietFooter';
 import { Header } from './components/Header';
+import { Walkthrough, useWalkthrough, type WalkthroughStep } from './components/Walkthrough';
+import { Button } from './components/Controls';
 import { HeroStage } from './components/HeroStage';
 import { OrchestratorTabs } from './components/OrchestratorTabs';
 import { HelperList, type SortMode } from './components/HelperList';
@@ -26,12 +28,15 @@ import { ShareCardModal } from './components/ShareCardModal';
 import type {
   ActiveSheet,
   EnrichedPairing,
+  HandoffState,
   ModelSpec,
   PairingEntry,
   WorkloadAssumptions,
 } from './types/swarmpair';
 
 export default function App() {
+  const tour = useWalkthrough();
+  const [guidedHandoff, setGuidedHandoff] = useState<HandoffState | null>(null);
   const [shared] = useState(() => readPairLink(location.search));
   const [mainId, setMain] = useState(shared?.pair.orchestratorId ?? DEFAULT_ORCHESTRATOR_ID);
   const [selection, select] = useState(
@@ -122,60 +127,94 @@ export default function App() {
   }
   const openExport = () => setSheet({ kind: 'share' });
   const openRates = () => setSheet({ kind: 'rates' });
+  function returnToWalkthrough(after: WalkthroughStep) {
+    return (
+      tour.step === after && (
+        <Button
+          className="walk-key walk-return button primary"
+          onClick={() => document.getElementById('walk-title')?.focus({ preventScroll: true })}
+        >
+          Back to walkthrough
+        </Button>
+      )
+    );
+  }
   return (
-    <>
-      <Header onSheet={setSheet} canExport={!!pair} />
-      <main>
-        <HeroStage
-          key={pair?.pairing.id ?? mainId}
-          main={main}
-          pair={pair}
-          share={Math.round(a.orchestratorShare * 100)}
-          oversight={oversight}
-          onOversight={chooseReview}
-        />
-        <div className="site-width workbench" id="workbench">
-          <OrchestratorTabs
-            selected={mainId}
-            onSelect={(id) => {
-              setMain(id);
-              select(SEEDED_PAIRINGS.find((entry) => entry.orchestratorId === id)!.id);
-            }}
-            assumptions={a}
+    <div className={tour.step ? 'guided-view' : undefined}>
+      <div className="workbench-page" onClick={tour.step ? tour.followPageLink : undefined}>
+        <Header onSheet={setSheet} canExport={!!pair} />
+        <main>
+          <HeroStage
+            key={pair?.pairing.id ?? mainId}
+            main={main}
+            pair={pair}
+            share={Math.round(a.orchestratorShare * 100)}
+            oversight={oversight}
+            onOversight={chooseReview}
+            onWalkthrough={() => tour.goTo('handoff')}
+            tourStep={tour.step}
+            onGuidedHandoff={setGuidedHandoff}
           />
-          <div className="work-grid">
-            <HelperList
-              pairs={pairs}
-              selected={pair?.pairing.id}
-              saves={saves}
-              onSelect={select}
-              onSave={save}
-              onCustom={() => setSheet({ kind: 'custom-helper' })}
-              oversight={oversight}
-              harness={harness}
-              onHarness={setHarness}
-              sort={sort}
-              onSort={setSort}
-            />
-            <PairEstimate
-              pair={pair}
+          {returnToWalkthrough('handoff')}
+          <div className="site-width workbench" id="workbench">
+            <OrchestratorTabs
+              selected={mainId}
+              onSelect={(id) => {
+                setMain(id);
+                select(SEEDED_PAIRINGS.find((entry) => entry.orchestratorId === id)!.id);
+              }}
               assumptions={a}
-              onWork={setWork}
-              oversight={oversight}
-              onReview={chooseReview}
-              onExport={openExport}
-              onRates={openRates}
-              receipt={receipt}
             />
+            {returnToWalkthrough('main')}
+            <div className="work-grid">
+              <HelperList
+                pairs={pairs}
+                selected={pair?.pairing.id}
+                saves={saves}
+                onSelect={select}
+                onSave={save}
+                onCustom={() => setSheet({ kind: 'custom-helper' })}
+                oversight={oversight}
+                harness={harness}
+                onHarness={setHarness}
+                sort={sort}
+                onSort={setSort}
+              />
+              {returnToWalkthrough('helper')}
+              <PairEstimate
+                pair={pair}
+                assumptions={a}
+                onWork={setWork}
+                oversight={oversight}
+                onReview={chooseReview}
+                onExport={openExport}
+                onRates={openRates}
+                receipt={receipt}
+              />
+              {returnToWalkthrough('estimate')}
+            </div>
           </div>
-        </div>
-        <RunYourPair pair={pair} oversight={oversight} mainShare={a.orchestratorShare} />
-      </main>
-      <QuietFooter
-        local={custom.length > 0 || Object.values(saves).some(Boolean) || remembered !== null}
-        onReset={resetChoices}
-        onRates={openRates}
-      />
+          <RunYourPair pair={pair} oversight={oversight} mainShare={a.orchestratorShare} />
+          {returnToWalkthrough('run')}
+        </main>
+        <QuietFooter
+          local={custom.length > 0 || Object.values(saves).some(Boolean) || remembered !== null}
+          onReset={resetChoices}
+          onRates={openRates}
+        />
+      </div>
+      {tour.step && (
+        <Walkthrough
+          step={tour.step}
+          handoff={guidedHandoff}
+          onStep={tour.goTo}
+          onEnd={tour.end}
+          pair={pair}
+          main={main}
+          assumptions={a}
+          oversight={oversight}
+        />
+      )}
       <ModalSheets
         sheet={sheet}
         pair={pair}
@@ -187,7 +226,7 @@ export default function App() {
         onCreate={addCustom}
         onReceipt={() => setTick((n) => n + 1)}
       />
-    </>
+    </div>
   );
 }
 
