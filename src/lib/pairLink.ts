@@ -22,8 +22,8 @@ export function readPairLink(search: string) {
     cacheHitRate: percent('cache', 0, 95, DEFAULT_ASSUMPTIONS.cacheHitRate),
     orchestratorShare: percent(
       'main',
-      5,
-      50,
+      0,
+      100,
       DEFAULT_ASSUMPTIONS.orchestratorShare,
     ),
     deepseekTier: params.get('tier') === 'off-peak' ? 'off-peak' : 'peak',

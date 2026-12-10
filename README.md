@@ -1,6 +1,6 @@
 # SwarmPair
 
-SwarmPair pairs a planning AI with a helper for writing, research, code, or bulk edits. Try a handoff, choose which decisions you approve, and compare the pair’s estimated text cost with using the main model alone.
+Choose a main AI and a helper, try a handoff, and estimate how the cost changes when you move work between them. The workbench runs in the browser without provider accounts or model calls.
 
 ![SwarmPair’s connected planning and helper terminals](./public/brand/social-preview.jpg)
 
@@ -13,38 +13,33 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. The calculator runs in your browser. It needs no provider accounts or API keys.
+Open the local address printed by Vite. For a production build, run `npm run build` followed by `npm run preview`. The build writes static files to `dist/`. Set `SWARMPAIR_PUBLIC_URL` to a site's full origin at build time to give social preview images an absolute URL.
 
-## Workbench
+## Using the workbench
 
-- Watch a handoff play once, open the sample directly, or step in to approve a plan, edit, or final result. Watching leaves approvals untouched. Reduced-motion mode opens the finished sample immediately.
-- Try three fictional tasks with inspectable inputs. Change the reading order of a bakery page and download its HTML. Explore four findings from 40 field notes and download the cited Markdown report. Compare before and after on 20 workshop listings and download the formatted JSON files as a ZIP. All three examples run locally without model calls.
-- Choose among five main models and thirty preset pairings. Highlight helpers for your kind of work, check their strengths and trade-offs, or compare specifications in the table.
-- Drag the token split and watch both instruments respond. Enter a total English word count to estimate a task at the current split and rates. The calculator uses the December 9, 2026 reference rates, the reading and writing mix, cache hits, and the selected DeepSeek pricing tier. It holds total tokens constant. Actual projects can consume different amounts on each model.
-- Save favorites, custom pairs, and an explicitly chosen review preference in your browser. Preset comparison links restore the sender’s models, workload, and oversight for that view. Export a 2400×1350 pair or community poll in either theme, copy a text summary, or download a shortlist.
-- Open **Run your pair** for six open-source tools, their approval controls, and official setup guides. You can also write a goal and copy or download a Markdown brief that includes your selected pair and review instructions. The draft stays in the tab. Configure provider access and permissions in the tool you choose.
-- Open **View in 3D** to rotate or inspect either original Blender character. The studio loads its 3D viewer on demand.
+- Try one of three local examples. The main AI plans, the helper carries out the agreed work, and the brass checkpoint lets you approve or change direction. **Watch through** plays an example. Only an explicit click marks it reviewed. Reduced motion shows the outcome immediately and offers **Review steps**.
+- Compare five main models and 30 preset pairs. Each helper’s **Details & setup** opens in place with strengths, trade-offs and starter configurations for OpenCode or Claude Code. Configure the provider and model IDs supported by your own tool.
+- Move the slider from helper only to main only. The reference estimate holds the total text budget constant, weights each model’s read, cached-read and write prices, then allocates the budget between them. The reference snapshot is dated December 9, 2026. A million tokens is roughly 750,000 English words. The 10-page example assumes 7,500 words across all reads and writes.
+- Open the workload calculator to change the reading mix, cached fraction or word count. DeepSeek comparisons also offer peak and off-peak rates. The rate sheet links to provider conditions.
+- Save a pair, set a checkpoint preference or add a custom helper in this browser. A preset comparison link restores the selected pair, split and workload. A custom helper can be shared as a text estimate or a card. Both share and poll cards export at 2400 × 1350 pixels.
+- Under **Run your pair**, copy a starter prompt for the selected models and review preference. The goal stays in the tab. Six open-source tools link to their repositories and actual approval settings.
 
-## Production build
+## Verify
 
 ```sh
 npm run typecheck
-npm run build
-npm run preview
+npx playwright install chromium
+npm test
 ```
 
-The static site is built into `dist/`. When building for a hosted site, set `SWARMPAIR_PUBLIC_URL` to the site's full origin to generate absolute social preview image URLs. Comparison links use the origin where the visitor opened the app.
+The browser suite runs against a production preview at three viewport sizes. With Google Chrome installed and the dev server on port 5173, `SWARMPAIR_LIVE_TEST=1 npm test` repeats the suite against the running app.
 
-## Browser tests
+## Regenerate the bot portraits
 
-Install the test browser once with `npx playwright install chromium`, then run `npm test` against a production preview. With the dev server on port 5173 and Google Chrome installed, `SWARMPAIR_LIVE_TEST=1 npm test` checks the same flows on the running app. The suite covers playback, human checkpoints, sample files and their sources, exported briefs, estimate controls, directory filters, PNG downloads, comparison links, 3D rotation, and keyboard focus.
-
-## Edit the terminal illustration
-
-The Blender scene is scripted in `design/terminals.py`. To regenerate the GLB mesh and transparent WebP still in a working directory, run the following with Blender 5.2.
+The two transparent 896 × 896 WebP portraits come from the Blender scene in `design/terminals.py`. With Blender 5.2, run:
 
 ```sh
-blender --background --python-exit-code 1 --python design/terminals.py -- ./terminal-art
+blender --background --python-exit-code 1 --python design/terminals.py -- ./terminal-art --portraits
 ```
 
-Add `--portraits` after the output directory to render the individual role illustrations. The website serves the finished artwork from `public/models/`.
+Copy the resulting `main.webp` and `helper.webp` into `public/models/`.

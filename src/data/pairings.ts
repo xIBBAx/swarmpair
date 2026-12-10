@@ -1,6 +1,5 @@
-import type { PairingEntry, SkillTag } from '../types/swarmpair';
+import type { PairingEntry } from '../types/swarmpair';
 import { MODEL_BY_ID } from './models';
-import { buildPairingConfigs } from '../lib/economics';
 
 interface SeedPairingInput {
   orchestratorId: string;
@@ -13,18 +12,6 @@ interface SeedPairingInput {
   effortGuidance?: string;
 }
 
-function makeSkillTags(
-  pairingId: string,
-  prefix: 'u' | 'o',
-  labels: [string, string, string],
-): SkillTag[] {
-  return labels.map((label, index) => ({
-    id: `${pairingId}__${prefix}-${index + 1}`,
-    label,
-    votes: 0,
-  }));
-}
-
 function createSeededPairing(input: SeedPairingInput): PairingEntry {
   const orchestrator = MODEL_BY_ID[input.orchestratorId];
   const subAgent = MODEL_BY_ID[input.subAgentId];
@@ -35,27 +22,16 @@ function createSeededPairing(input: SeedPairingInput): PairingEntry {
     );
   }
 
-  const id = `${input.orchestratorId}__${input.subAgentId}`;
-  const underratedSkills = makeSkillTags(id, 'u', input.underratedSkills);
-  const overratedSkills = makeSkillTags(id, 'o', input.overratedSkills);
-
   return {
-    id,
+    id: input.orchestratorId + '__' + input.subAgentId,
     orchestratorId: input.orchestratorId,
     subAgentId: input.subAgentId,
     primaryRole: input.primaryRole,
     harnesses: input.harnesses,
-    whyDevsPair: input.underratedSkills[0],
-    watchOutFor: input.overratedSkills[0],
-    tradeOffSummary: `${input.underratedSkills[0]}. Watch out for: ${input.overratedSkills[0]}.`,
+    strengths: input.underratedSkills,
+    cautions: input.overratedSkills,
     recommendedHelperEffort: input.recommendedHelperEffort,
     effortGuidance: input.effortGuidance,
-    underratedSkills,
-    overratedSkills,
-    status: 'seeded_draft',
-    votes: 0,
-    citations: [],
-    configs: buildPairingConfigs(orchestrator, subAgent, input.primaryRole),
   };
 }
 

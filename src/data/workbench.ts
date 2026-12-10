@@ -18,23 +18,15 @@ export const OVERSIGHT = {
   'light-touch': {
     label: 'Light touch',
     checkpoints: 1,
-    description:
-      'The helper starts automatically. You review the finished work.',
-    instruction:
-      'Hand the plan to the helper when it is ready. Bring me the finished work for review.',
+    description: 'Work starts automatically. You review the finished work.',
+    instruction: 'Hand the plan to the helper when it is ready. Bring me the finished work for review.',
     rule: 'Plan → Helper builds → You review',
   },
 } as const;
 
 export type Oversight = keyof typeof OVERSIGHT;
-export type BotReaction = 'heart' | 'check' | 'handoff' | null;
 
-export const LENSES = [
-  'All work',
-  'Writing & Research',
-  'Coding & Apps',
-  'Bulk Cleanup',
-] as const;
+export const LENSES = ['All work', 'Writing & Research', 'Coding & Apps', 'Bulk Cleanup'] as const;
 export type WorkLens = (typeof LENSES)[number];
 
 const helperLenses: Record<Exclude<WorkLens, 'All work'>, readonly string[]> = {
@@ -70,3 +62,33 @@ const helperLenses: Record<Exclude<WorkLens, 'All work'>, readonly string[]> = {
 export function fitsLens(helperId: string, lens: WorkLens) {
   return lens !== 'All work' && helperLenses[lens].includes(helperId);
 }
+
+export const SCENARIOS = {
+  page: {
+    name: 'Draft a page',
+    plan: 'Draft the opening for a neighborhood repair day.',
+    action: 'The helper drafts the sections and checks the wording.',
+    tweak: ['Lead with the offer', 'Lead with the story'],
+    result: [
+      '“Bring a broken lamp on Saturday. A volunteer will help you fix it.”',
+      '“One broken lamp started our repair day. This Saturday, bring yours.”',
+    ],
+  },
+  notes: {
+    name: 'Summarize 40 notes',
+    plan: 'Group the workshop feedback and choose the lead finding.',
+    action: 'The helper summarizes the groups and keeps source references.',
+    tweak: ['Lead with themes', 'Lead with decisions'],
+    result: [
+      'Participants wanted clearer instructions and more time for questions.',
+      'Send a one-page guide before the next workshop and reserve time for questions.',
+    ],
+  },
+  files: {
+    name: 'Tidy 20 files',
+    plan: 'Keep the original field names or use consistent lowercase names.',
+    action: 'The helper applies the agreed rule across the files.',
+    tweak: ['Format only', 'Normalize field names'],
+    result: ['{ "Item Name": "Lamp", "Quantity": 2 }', '{ "item_name": "Lamp", "quantity": 2 }'],
+  },
+} as const;

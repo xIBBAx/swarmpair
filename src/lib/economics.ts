@@ -1,4 +1,6 @@
 import type {
+  CostDelta,
+  SpeedLabel,
   DeepSeekTier,
   ModelCostBreakdown,
   ModelSpec,
@@ -11,55 +13,16 @@ import type {
 
 import { OVERSIGHT, type Oversight } from '../data/workbench';
 
-export interface WorkloadProfileSpec {
-  id: WorkloadProfileId;
-  label: string;
-  shortLabel: string;
-  ratioLabel: string;
-  description: string;
-  inputShare: number;
-  outputShare: number;
-}
-
-export const WORKLOAD_PROFILES: Record<WorkloadProfileId, WorkloadProfileSpec> =
-  {
-    'heavy-read': {
-      id: 'heavy-read',
-      label: '10:1 Read',
-      shortLabel: '10:1',
-      ratioLabel: '10:1 in:out',
-      description:
-        'Long projects with heavy reading, file lookup, and repeated context checks',
-      inputShare: 10 / 11,
-      outputShare: 1 / 11,
-    },
-    balanced: {
-      id: 'balanced',
-      label: '4:1 Balanced',
-      shortLabel: '4:1',
-      ratioLabel: '4:1 in:out',
-      description:
-        'Everyday mix of reading existing context and writing targeted updates',
-      inputShare: 0.8,
-      outputShare: 0.2,
-    },
-    'heavy-gen': {
-      id: 'heavy-gen',
-      label: '2:1 Write',
-      shortLabel: '2:1',
-      ratioLabel: '2:1 in:out',
-      description:
-        'Heavy drafting, multi-file creation, and large-scale rewrites',
-      inputShare: 2 / 3,
-      outputShare: 1 / 3,
-    },
-  };
-
-export const WORKLOAD_PROFILE_LIST: WorkloadProfileSpec[] = [
-  WORKLOAD_PROFILES['heavy-read'],
-  WORKLOAD_PROFILES.balanced,
-  WORKLOAD_PROFILES['heavy-gen'],
-];
+const readingMix = (input: number, output: number) => ({
+  inputShare: input / (input + output),
+  outputShare: output / (input + output),
+  ratioLabel: input + ':' + output,
+});
+export const WORKLOAD_PROFILES: Record<WorkloadProfileId, ReturnType<typeof readingMix>> = {
+  'heavy-read': readingMix(10, 1),
+  balanced: readingMix(4, 1),
+  'heavy-gen': readingMix(2, 1),
+};
 
 export const DEFAULT_ASSUMPTIONS: WorkloadAssumptions = {
   profile: 'balanced',
@@ -94,10 +57,7 @@ export function calculateModelBreakdown(
   const rOut = profile.outputShare;
   const c = Math.min(0.95, Math.max(0, assumptions.cacheHitRate));
 
-  const { rates, usedOffPeak } = resolveModelRates(
-    model,
-    assumptions.deepseekTier,
-  );
+  const { rates, usedOffPeak } = resolveModelRates(model, assumptions.deepseekTier);
 
   const uncachedInputPerM = rIn * (1 - c) * rates.inputPerM;
   const cachedInputPerM = rIn * c * rates.cachedInputPerM;
@@ -122,22 +82,16 @@ export function calculatePairingEconomics(
   subAgent: ModelSpec,
   assumptions: WorkloadAssumptions,
 ): PairingEconomics {
-  const wO = Math.min(0.5, Math.max(0.05, assumptions.orchestratorShare));
+  const wO = Math.min(1, Math.max(0, assumptions.orchestratorShare));
   const wS = 1 - wO;
 
-  const orchestratorBreakdown = calculateModelBreakdown(
-    orchestrator,
-    assumptions,
-  );
+  const orchestratorBreakdown = calculateModelBreakdown(orchestrator, assumptions);
   const subAgentBreakdown = calculateModelBreakdown(subAgent, assumptions);
 
   const soloCost = orchestratorBreakdown.effectivePerM;
   const orchestratorContribution = wO * orchestratorBreakdown.effectivePerM;
   const subAgentContribution = wS * subAgentBreakdown.effectivePerM;
   const blendedCost = orchestratorContribution + subAgentContribution;
-
-  const savingsUsd = soloCost - blendedCost;
-  const savingsPct = soloCost > 0 ? (savingsUsd / soloCost) * 100 : 0;
 
   return {
     orchestratorBreakdown,
@@ -146,21 +100,63 @@ export function calculatePairingEconomics(
     orchestratorContribution,
     subAgentContribution,
     blendedCost,
-    savingsUsd,
-    savingsPct,
+    delta: getCostDelta(soloCost, blendedCost),
   };
 }
 
-export function formatUsd(amount: number, decimals = 2): string {
-  return `$${amount.toFixed(decimals)}`;
+export function getCostDelta(solo: number, paired: number): CostDelta {
+  const difference = solo - paired;
+  if (Math.abs(difference) <= Number.EPSILON * Math.max(1, solo, paired))
+    return { direction: 'neutral', pct: 0, usdSaved: 0 };
+  const pct = solo > 0 ? Math.abs((100 * difference) / solo) : Infinity;
+  return difference > 0
+    ? { direction: 'saving', pct, usdSaved: difference }
+    : { direction: 'costlier', pct, usdExtra: -difference };
 }
-
-export function formatUsdAudit(amount: number): string {
-  return `$${amount.toFixed(4)}`;
+export function deltaLabel(delta: CostDelta) {
+  const pct = !Number.isFinite(delta.pct)
+    ? ''
+    : delta.pct < 0.5 && delta.pct > 0
+      ? '<1% '
+      : Math.round(delta.pct) + '% ';
+  switch (delta.direction) {
+    case 'saving':
+      return pct + 'less';
+    case 'costlier':
+      return pct + 'more';
+    case 'neutral':
+      return 'Same cost';
+    default: {
+      const exhaustive: never = delta;
+      return exhaustive;
+    }
+  }
 }
-
-export function formatRateCompact(rate: number): string {
-  return '$' + rate.toLocaleString('en-US', { maximumFractionDigits: 6 });
+export function describeSpeed(rate?: number): SpeedLabel {
+  if (rate == null) return 'Unlisted';
+  if (rate >= 240) return 'Instant';
+  if (rate >= 160) return 'Very fast';
+  if (rate >= 100) return 'Fast';
+  return 'Steady';
+}
+export function describeThinking(effort?: string) {
+  if (!effort || /unlisted|unknown/i.test(effort)) return 'Unlisted';
+  if (/max|high/i.test(effort)) return 'Deep thinking';
+  if (/low|off|minimal/i.test(effort)) return 'Quick';
+  return 'Balanced';
+}
+export function formatUsd(value: number) {
+  return '$' + value.toFixed(value > 0 && value < 0.1 ? 3 : 2);
+}
+export const WORDS_PER_MILLION = 750000;
+export const DOCUMENT_WORDS = 7500;
+export function formatHumanTaskCost(rate: number, words = DOCUMENT_WORDS) {
+  const cents = ((rate * words) / WORDS_PER_MILLION) * 100;
+  if (cents === 0) return '0¢';
+  if (cents < 0.1) return '<0.1¢';
+  if (cents < 1) return '≈' + Number(cents.toFixed(1)) + '¢';
+  if (cents < 100) return '≈' + Math.round(cents) + '¢';
+  return '≈$' + (cents / 100).toFixed(2);
 }
 
 export function formatRateExact(rate: number): string {
@@ -171,26 +167,6 @@ export function formatRateExact(rate: number): string {
       maximumFractionDigits: 6,
     })
   );
-}
-
-export function formatSavingsPct(savingsPct: number): string {
-  if (Math.abs(savingsPct) < 0.05) {
-    return '0.0%';
-  }
-  if (savingsPct > 0) {
-    return `-${savingsPct.toFixed(1)}%`;
-  }
-  return `+${Math.abs(savingsPct).toFixed(1)}%`;
-}
-
-export function formatAssumptionsSummary(
-  assumptions: WorkloadAssumptions,
-): string {
-  const orchPct = Math.round(assumptions.orchestratorShare * 100);
-  const subPct = 100 - orchPct;
-  const cachePct = Math.round(assumptions.cacheHitRate * 100);
-  const ratio = WORKLOAD_PROFILES[assumptions.profile].ratioLabel;
-  return `${orchPct}/${subPct} split · ${cachePct}% cache hit · ${ratio}`;
 }
 
 /**
@@ -222,7 +198,11 @@ export function buildPairingConfigs(
           { action: 'edit', resource: '*', effect: 'deny' },
           { action: 'shell', resource: '*', effect: 'ask' },
           { action: 'subagent', resource: '*', effect: 'deny' },
-          { action: 'subagent', resource: 'worker', effect: oversight === 'light-touch' ? 'allow' : 'ask' },
+          {
+            action: 'subagent',
+            resource: 'worker',
+            effect: oversight === 'light-touch' ? 'allow' : 'ask',
+          },
         ],
         description: `Architecture, diff review, and task decomposition (${orchestrator.name} · ${orchestrator.recommendedEffort} effort)`,
       },
@@ -233,10 +213,12 @@ export function buildPairingConfigs(
         description: `${primaryRole} (${subAgent.name} · ${subAgent.recommendedEffort} effort)`,
         permissions: [
           { action: 'subagent', resource: '*', effect: 'deny' },
-          ...(oversight === 'hands-on' ? [
-            { action: 'edit', resource: '*', effect: 'ask' },
-            { action: 'shell', resource: '*', effect: 'ask' },
-          ] : []),
+          ...(oversight === 'hands-on'
+            ? [
+                { action: 'edit', resource: '*', effect: 'ask' },
+                { action: 'shell', resource: '*', effect: 'ask' },
+              ]
+            : []),
         ],
         steps: 24,
       },
@@ -256,7 +238,7 @@ export function buildPairingConfigs(
 
   const claudeCodeAgentMd = `---
 name: ${workerSlug}-worker
-description: ${JSON.stringify(primaryRole + '. Accept scoped work from ' + orchestrator.name + '.')}
+description: ${JSON.stringify(primaryRole.replace(/[.!?]+$/, '') + '. Accept scoped work from ' + orchestrator.name + '.')}
 model: ${claudeCodeModelValue}
 effort: ${workerEffort}
 tools: Read, Edit, Write, Glob, Grep, Bash
@@ -279,13 +261,4 @@ Operating rules:
     openCodeJson,
     claudeCodeAgentMd,
   };
-}
-
-export const TOKEN_EXPLANATION =
-  '1M tokens ≈ 750,000 English words, or about eight full books of reading and writing. The amount varies by language and content.';
-
-export function costComparison(savingsPct: number, digits = 0): string {
-  const amount = Number(Math.abs(savingsPct).toFixed(digits));
-  if (amount === 0) return 'About the same cost';
-  return `${amount}% ${savingsPct > 0 ? 'less' : 'more'} cost`;
 }

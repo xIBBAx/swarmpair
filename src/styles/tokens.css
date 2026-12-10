@@ -1,0 +1,69 @@
+@font-face {
+  font-family: 'Newsreader';
+  src: url('@fontsource-variable/newsreader/files/newsreader-latin-standard-normal.woff2')
+    format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  src: url('@fontsource-variable/newsreader/files/newsreader-latin-standard-italic.woff2')
+    format('woff2');
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('@fontsource-variable/inter/files/inter-latin-standard-normal.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2')
+    format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+:root {
+  --paper: #fbf9f2;
+  --paper-raised: #fff;
+  --paper-subtle: #f3efe4;
+  --paper-selected: #e8ecdf;
+  --rule: #ddd8ca;
+  --rule-strong: #b8b3a4;
+  --ink: #1c241e;
+  --ink-secondary: #4e584f;
+  --ink-muted: #6a7369;
+  --forest: #14291e;
+  --forest-surface: #1e3a2b;
+  --forest-rule: #395745;
+  --forest-ink: #f5f6ec;
+  --forest-muted: #c3d2c1;
+  --accent-green: #215a3e;
+  --accent-mint: #b6e0a8;
+  --checkpoint-bg: #f3e2b6;
+  --checkpoint-border: #ad8b4f;
+  --checkpoint-ink: #4c3718;
+  --costlier-light: #a8382e;
+  --costlier-dark: #f29b91;
+  --saving-light: #156649;
+  --saving-dark: #9ad7a8;
+  --serif: Newsreader, Georgia, serif;
+  --sans: Inter, system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --ease: 180ms ease;
+  color-scheme: light;
+  --chassis-cream: #e8e1c9;
+  --chassis-mint: #a7cbb2;
+  --chassis-edge: #869180;
+  --glass: #253c30;
+  --phosphor: #d1e5ae;
+  --dial: #cb794b;
+  --wire: #395743;
+  --pulse: #8bb390;
+}

@@ -406,8 +406,8 @@ sc.render.image_settings.file_format = "WEBP"
 sc.render.image_settings.quality = 88
 if portraits_only:
     ground.hide_render = True
-    sc.render.resolution_x = sc.render.resolution_y = 180
-    sc.cycles.samples = 32
+    sc.render.resolution_x = sc.render.resolution_y = 896
+    sc.cycles.samples = 48
     for name, group, height, scale in [("main", big, 1.42, 3.53), ("helper", small, 0.69, 2.14)]:
         for obj in sc.objects:
             if obj.type in ("MESH", "CURVE", "FONT") and obj != ground:

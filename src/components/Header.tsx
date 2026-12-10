@@ -1,50 +1,52 @@
-import { ArrowUpRight, Plus } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-preact';
+import { BRAND_PATHS } from '../lib/artwork';
+import type { ActiveSheet } from '../types/swarmpair';
+import { Button } from './Controls';
 
 export function Brand() {
   return (
     <a className="brand" href="#top" aria-label="SwarmPair home">
-      <img src="/brand/swarmpair.png" alt="SwarmPair" width="172" height="34" />
+      <svg viewBox="0 0 220 215" aria-hidden="true">
+        {BRAND_PATHS.map((d, i) => (
+          <path key={d} d={d} fill={i === 2 ? 'var(--accent-green)' : 'currentColor'} />
+        ))}
+      </svg>
+      SwarmPair
     </a>
   );
 }
-
-interface HeaderProps {
-  canExport: boolean;
-  onOpenShareCard: () => void;
-  onOpenSubmitDrawer: () => void;
-  onOpenRates: () => void;
-}
-
 export function Header({
+  onSheet,
   canExport,
-  onOpenShareCard,
-  onOpenSubmitDrawer,
-  onOpenRates,
-}: HeaderProps) {
+}: {
+  onSheet: (sheet: ActiveSheet) => void;
+  canExport: boolean;
+}) {
   return (
-    <header className="site-header">
-      <div className="site-width header-inner">
+    <header className="site-header" id="top">
+      <div className="site-width nav-row">
         <Brand />
-        <nav aria-label="Main navigation" className="main-nav">
-          <a href="#workbench">Workbench</a>
-          <a href="#run-tools">Run your pair</a>
-          <button onClick={onOpenRates}>Rate sheet</button>
+        <nav aria-label="Main navigation">
+          <a className="desktop-nav" href="#workbench">
+            Workbench
+          </a>
+          <a href="#run-tools" aria-label="Run your pair">
+            <span className="desktop-nav">Run your pair</span>
+            <span className="mobile-nav">Tools</span>
+          </a>
+          <Button id="header-rates" onClick={() => onSheet({ kind: 'rates' })}>
+            <span className="desktop-nav">Rate sheet</span>
+            <span className="mobile-nav">Rates</span>
+          </Button>
         </nav>
-        <div className="header-actions">
-          <button
-            onClick={onOpenSubmitDrawer}
-            className="action outline-action"
-          >
-            <Plus size={15} /> Add pairing
-          </button>
-          <button
-            onClick={onOpenShareCard}
-            className="action dark-action"
-            disabled={!canExport}
-          >
-            Export card <ArrowUpRight size={15} />
-          </button>
-        </div>
+        <Button
+          className="button ink"
+          id="header-export"
+          disabled={!canExport}
+          onClick={() => onSheet({ kind: 'share' })}
+        >
+          Export card <ArrowUpRight size={15} strokeWidth={1.6} />
+        </Button>
       </div>
     </header>
   );

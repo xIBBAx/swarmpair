@@ -1,16 +1,7 @@
-import type { HarnessId, ModelSpec, OrchestratorAccent } from '../types/swarmpair';
-
-export const DEFAULT_ORCHESTRATOR_ACCENT: OrchestratorAccent = {
-  hex: '#C25934',
-  tint: '#FBF1EC',
-  border: '#E9C3B4',
-  darkHex: '#E07A56',
-  darkTint: '#2B1A14',
-};
+import type { HarnessId, ModelSpec } from '../types/swarmpair';
 
 /**
- * Verified December 2026 published standard list API rates (USD per 1M tokens),
- * Artificial Analysis Dec 2026 speed/index references, and recommended thinking settings.
+ * December 9, 2026 reference catalog. Standard list prices are USD per million text tokens.
  */
 export const MODELS: ModelSpec[] = [
   // =========================================================================
@@ -23,12 +14,9 @@ export const MODELS: ModelSpec[] = [
     provider: 'Anthropic',
     apiModelId: 'claude-opus-5-5',
     openCodeProviderPrefix: 'anthropic',
-    releaseMonth: 'Sep 2026',
     capability: 'both',
     contextWindow: '1M',
-    speedTier: 'Fast',
     avgTokPerSec: 118,
-    aaIntelligenceIndex: 59,
     recommendedEffort: 'Medium – High',
     effortNote:
       'Use Medium for everyday planning and High for tricky architecture or deep debugging. Always-on adaptive thinking handles routine judgment without needing Max.',
@@ -38,13 +26,6 @@ export const MODELS: ModelSpec[] = [
       cachedInputPerM: 0.2,
       outputPerM: 20.0,
     },
-    accent: {
-      hex: '#C25934',
-      tint: '#FBF1EC',
-      border: '#E9C3B4',
-      darkHex: '#E07A56',
-      darkTint: '#2B1A14',
-    },
   },
   {
     id: 'claude-fable-5.2',
@@ -53,12 +34,9 @@ export const MODELS: ModelSpec[] = [
     provider: 'Anthropic',
     apiModelId: 'claude-fable-5-2',
     openCodeProviderPrefix: 'anthropic',
-    releaseMonth: 'Nov 2026',
     capability: 'orchestrator',
     contextWindow: '1M',
-    speedTier: 'Moderate',
     avgTokPerSec: 111,
-    aaIntelligenceIndex: 65,
     recommendedEffort: 'Medium',
     effortNote:
       'Start at Medium for everyday plans—it already matches frontier quality at far lower wait times. Save High or Xhigh for your hardest multi-part blueprints.',
@@ -68,13 +46,6 @@ export const MODELS: ModelSpec[] = [
       cachedInputPerM: 0.2,
       outputPerM: 40.0,
     },
-    accent: {
-      hex: '#9A4B2E',
-      tint: '#FAF0EB',
-      border: '#E4C2B5',
-      darkHex: '#E08462',
-      darkTint: '#2A1913',
-    },
   },
   {
     id: 'gemini-4-neon',
@@ -83,12 +54,9 @@ export const MODELS: ModelSpec[] = [
     provider: 'Google',
     apiModelId: 'gemini-4-neon',
     openCodeProviderPrefix: 'google',
-    releaseMonth: 'Nov 2026',
     capability: 'orchestrator',
     contextWindow: '1M',
-    speedTier: 'Fast',
     avgTokPerSec: 94,
-    aaIntelligenceIndex: 62,
     recommendedEffort: 'High – Xhigh',
     effortNote:
       'Stays responsive even at High or Xhigh across huge 1M-token folders, making deep planning fast enough for everyday sessions.',
@@ -97,13 +65,6 @@ export const MODELS: ModelSpec[] = [
       inputPerM: 3.0,
       cachedInputPerM: 0.15,
       outputPerM: 15.0,
-    },
-    accent: {
-      hex: '#1A56DB',
-      tint: '#EEF4FF',
-      border: '#B9D0FA',
-      darkHex: '#5E92F8',
-      darkTint: '#141F36',
     },
   },
   {
@@ -114,12 +75,9 @@ export const MODELS: ModelSpec[] = [
     apiModelId: 'gpt-6.2-astra',
     footnote: 'Uses the base text tier. Long-context requests can carry a premium.',
     openCodeProviderPrefix: 'openai',
-    releaseMonth: 'Nov 2026',
     capability: 'orchestrator',
     contextWindow: '1M',
-    speedTier: 'Moderate',
     avgTokPerSec: 38,
-    aaIntelligenceIndex: 62,
     recommendedEffort: 'High',
     effortNote:
       'Run at High for clear blueprints and Xhigh for tough root-cause problems. Avoid Max on routine prompts since it adds long waits.',
@@ -128,13 +86,6 @@ export const MODELS: ModelSpec[] = [
       inputPerM: 8.0,
       cachedInputPerM: 0.4,
       outputPerM: 40.0,
-    },
-    accent: {
-      hex: '#0F5C4D',
-      tint: '#EAF3F0',
-      border: '#B6D9CE',
-      darkHex: '#3BA58E',
-      darkTint: '#132823',
     },
   },
   {
@@ -145,12 +96,9 @@ export const MODELS: ModelSpec[] = [
     apiModelId: 'gpt-6.2-sol',
     footnote: 'Uses the base text tier. Long-context requests can carry a premium.',
     openCodeProviderPrefix: 'openai',
-    releaseMonth: 'Nov 2026',
     capability: 'both',
     contextWindow: '1.05M',
-    speedTier: 'Fast',
     avgTokPerSec: 63,
-    aaIntelligenceIndex: 57,
     recommendedEffort: 'Medium – High',
     effortNote:
       'Hits its quality-to-speed sweet spot at Medium to High. Pushing Sol to Max brings diminishing returns compared to stepping up to Astra.',
@@ -159,13 +107,6 @@ export const MODELS: ModelSpec[] = [
       inputPerM: 2.0,
       cachedInputPerM: 0.1,
       outputPerM: 10.0,
-    },
-    accent: {
-      hex: '#334155',
-      tint: '#F1F5F9',
-      border: '#CBD5E1',
-      darkHex: '#94A3B8',
-      darkTint: '#1E242E',
     },
   },
 
@@ -179,12 +120,9 @@ export const MODELS: ModelSpec[] = [
     provider: 'Meta',
     apiModelId: 'muse-ember-1.1',
     openCodeProviderPrefix: 'meta',
-    releaseMonth: 'Dec 2026',
     capability: 'subagent',
     contextWindow: '1M',
-    speedTier: 'Ultra Fast',
     avgTokPerSec: 342,
-    aaIntelligenceIndex: 41,
     recommendedEffort: 'Max',
     effortNote:
       'At 342 tok/s and $0.07/$0.35 list rates, running Max effort costs pennies while unlocking its biggest jump in accuracy on scoped tasks.',
@@ -203,12 +141,9 @@ export const MODELS: ModelSpec[] = [
     provider: 'DeepSeek',
     apiModelId: 'deepseek-flash',
     openCodeProviderPrefix: 'deepseek',
-    releaseMonth: 'Oct 2026',
     capability: 'subagent',
     contextWindow: '1M',
-    speedTier: 'Ultra Fast',
     avgTokPerSec: 217,
-    aaIntelligenceIndex: 32,
     recommendedEffort: 'High (or Off for instant)',
     effortNote:
       'Supports a 1–100 thinking dial. Turn thinking Off for instant searching and cleanup, or run High–Max for tough repetitive fixes without straining budget.',
@@ -232,12 +167,9 @@ export const MODELS: ModelSpec[] = [
     provider: 'Anthropic',
     apiModelId: 'claude-haiku-5-5',
     openCodeProviderPrefix: 'anthropic',
-    releaseMonth: 'Oct 2026',
     capability: 'subagent',
     contextWindow: '1M',
-    speedTier: 'Ultra Fast',
     avgTokPerSec: 257,
-    aaIntelligenceIndex: 37,
     recommendedEffort: 'Medium – High',
     effortNote:
       'Use Low for instant sorting and Medium–High for multi-step tool runs. Keep prompts under 100K tokens to stay on the $0.10/$0.50 base tier.',
@@ -256,12 +188,9 @@ export const MODELS: ModelSpec[] = [
     provider: 'StepFun',
     apiModelId: 'step-5',
     openCodeProviderPrefix: 'stepfun-ai',
-    releaseMonth: 'Nov 2026',
     capability: 'subagent',
     contextWindow: '1M',
-    speedTier: 'Fast',
     avgTokPerSec: 118,
-    aaIntelligenceIndex: 40,
     recommendedEffort: 'High',
     effortNote:
       'StepFun recommends High for everyday multi-file work and Xhigh for massive projects. Skip Max unless stuck, as wait times rise sharply.',
@@ -279,12 +208,9 @@ export const MODELS: ModelSpec[] = [
     provider: 'MiniMax',
     apiModelId: 'MiniMax-M4',
     openCodeProviderPrefix: 'minimax',
-    releaseMonth: 'Dec 2026',
     capability: 'subagent',
     contextWindow: '1M',
-    speedTier: 'Fast',
     avgTokPerSec: 115,
-    aaIntelligenceIndex: 47,
     recommendedEffort: 'High – Max',
     effortNote:
       'Highest reasoning power under $1/1M input. Run at High for everyday building and Max when handing off demanding technical work.',
@@ -302,12 +228,9 @@ export const MODELS: ModelSpec[] = [
     provider: 'Z.ai',
     apiModelId: 'glm-5.3-flash',
     openCodeProviderPrefix: 'zai',
-    releaseMonth: 'Oct 2026',
     capability: 'subagent',
     contextWindow: '1M',
-    speedTier: 'Fast',
     avgTokPerSec: 59,
-    aaIntelligenceIndex: 28,
     recommendedEffort: 'Medium',
     effortNote:
       'Sweet spot is Medium effort for fast, predictable bulk work. Avoid Max on quick loops where response time stretches out.',
@@ -325,12 +248,9 @@ export const MODELS: ModelSpec[] = [
     provider: 'MiniMax',
     apiModelId: 'MiniMax-M3.1-Flash',
     openCodeProviderPrefix: 'minimax',
-    releaseMonth: 'Oct 2026',
     capability: 'subagent',
     contextWindow: '1M',
-    speedTier: 'Fast',
     avgTokPerSec: 135,
-    aaIntelligenceIndex: 29,
     recommendedEffort: 'Medium',
     effortNote:
       'Keeps strong speed (135 tok/s) at Medium effort for high-volume drafts, extraction, and structured checklists.',
@@ -348,12 +268,9 @@ export const MODELS: ModelSpec[] = [
     provider: 'Xiaomi',
     apiModelId: 'mimo-v2.6-pro',
     openCodeProviderPrefix: 'xiaomi',
-    releaseMonth: 'Nov 2026',
     capability: 'subagent',
     contextWindow: '1M',
-    speedTier: 'Moderate',
     avgTokPerSec: 53,
-    aaIntelligenceIndex: 30,
     recommendedEffort: 'Medium',
     effortNote:
       'Best at Medium effort on repeated-context sessions where its ultra-low $0.0036/1M cache reads slash long-session costs.',
@@ -371,12 +288,9 @@ export const MODELS: ModelSpec[] = [
     provider: 'Qwen',
     apiModelId: 'qwen4-35b-a3b',
     openCodeProviderPrefix: 'alibaba',
-    releaseMonth: 'Dec 2026',
     capability: 'subagent',
     contextWindow: '984K',
-    speedTier: 'Very Fast',
     avgTokPerSec: 180,
-    aaIntelligenceIndex: 25,
     recommendedEffort: 'High',
     effortNote:
       'Tiny active size delivers 180 tok/s at $0.06/$0.36, so High effort stays snappy for fast scanning, translation, and bulk templates.',
@@ -394,12 +308,9 @@ export const MODELS: ModelSpec[] = [
     provider: 'Anthropic',
     apiModelId: 'claude-sonnet-5-5',
     openCodeProviderPrefix: 'anthropic',
-    releaseMonth: 'Sep 2026',
     capability: 'subagent',
     contextWindow: '1M',
-    speedTier: 'Fast',
     avgTokPerSec: 140,
-    aaIntelligenceIndex: 55,
     recommendedEffort: 'Medium',
     effortNote:
       'Run at Medium for clean, fast follow-through on clear plans. If a task demands Max on Sonnet, hand that step back to Opus or Fable.',
@@ -417,12 +328,9 @@ export const MODELS: ModelSpec[] = [
     provider: 'Google',
     apiModelId: 'gemini-4-hydrogen',
     openCodeProviderPrefix: 'google',
-    releaseMonth: 'Nov 2026',
     capability: 'subagent',
     contextWindow: '1M',
-    speedTier: 'Very Fast',
     avgTokPerSec: 181,
-    aaIntelligenceIndex: 54,
     recommendedEffort: 'Low – Medium',
     effortNote:
       'At Low effort it is one of the fastest high-accuracy models available; bump to Medium for complex multi-document edits.',
@@ -440,10 +348,8 @@ export const MODELS: ModelSpec[] = [
     provider: 'Google',
     apiModelId: 'gemini-3.8-flash',
     openCodeProviderPrefix: 'google',
-    releaseMonth: 'Oct 2026',
     capability: 'subagent',
     contextWindow: '1M',
-    speedTier: 'Very Fast',
     recommendedEffort: 'Low – Medium',
     effortNote:
       'Best at Low–Medium for fast reading, search sweeps, and quick visual tweaks while introductory pricing runs through Dec 31, 2026.',
@@ -462,12 +368,9 @@ export const MODELS: ModelSpec[] = [
     provider: 'OpenAI',
     apiModelId: 'gpt-6-luna',
     openCodeProviderPrefix: 'openai',
-    releaseMonth: 'Oct 2026',
     capability: 'subagent',
     contextWindow: '1M',
-    speedTier: 'Ultra Fast',
     avgTokPerSec: 157,
-    aaIntelligenceIndex: 28,
     recommendedEffort: 'Low',
     effortNote:
       'Fastest time-per-task on Artificial Analysis at Low effort (0.4 min). Best kept at Low for rapid OpenAI single-key cleanup; for harder reasoning, Muse Ember 1.1 or Haiku 5.5 pull ahead.',
@@ -488,9 +391,6 @@ export const ORCHESTRATOR_MODELS: ModelSpec[] = MODELS.filter(
   (model) => model.capability === 'orchestrator' || model.capability === 'both',
 );
 
-export const SUBAGENT_MODELS: ModelSpec[] = MODELS.filter(
-  (model) => model.capability === 'subagent' || model.capability === 'both',
-);
 
 export const HARNESS_OPTIONS: HarnessId[] = [
   'Claude Code',
@@ -501,7 +401,3 @@ export const HARNESS_OPTIONS: HarnessId[] = [
 ];
 
 export const DEFAULT_ORCHESTRATOR_ID = 'claude-opus-5.5';
-
-export function getOrchestratorAccent(model: ModelSpec): OrchestratorAccent {
-  return model.accent ?? DEFAULT_ORCHESTRATOR_ACCENT;
-}
