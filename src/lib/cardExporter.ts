@@ -18,6 +18,8 @@ import {
   WORKLOAD_PROFILES,
 } from './economics';
 
+import { downloadBlob } from './download';
+
 export const CARD_LOGICAL_WIDTH = 1200;
 export const CARD_LOGICAL_HEIGHT = 675;
 export const CARD_EXPORT_SCALE = 2; // 2400 x 1350 Retina PNG
@@ -749,12 +751,7 @@ export async function downloadShareCardPng(
     canvas.toBlob(resolve, 'image/png'),
   );
   if (!blob) throw new Error('PNG encoding failed');
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadBlob(blob, filename);
 }
 
 export function buildSuggestedSocialText(

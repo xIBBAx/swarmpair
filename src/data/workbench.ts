@@ -3,12 +3,16 @@ export const OVERSIGHT = {
     label: 'Hands-on',
     checkpoints: 3,
     description: 'You approve the plan, each big edit, and the final result.',
+    instruction:
+      'Show me the plan and wait for my approval before handing off. Ask me before each substantial edit. Bring me the final work for review.',
     rule: 'Plan → You approve → Check big edits → Final review',
   },
   balanced: {
     label: 'Balanced',
     checkpoints: 2,
     description: 'You approve the plan and review the final result.',
+    instruction:
+      'Show me the plan and wait for my approval before handing off. Let the helper finish the agreed work, then bring me the result for review.',
     rule: 'Plan → You approve → Helper builds → Final review',
   },
   'light-touch': {
@@ -16,6 +20,8 @@ export const OVERSIGHT = {
     checkpoints: 1,
     description:
       'The helper starts automatically. You review the finished work.',
+    instruction:
+      'Hand the plan to the helper when it is ready. Bring me the finished work for review.',
     rule: 'Plan → Helper builds → You review',
   },
 } as const;

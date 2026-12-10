@@ -12,6 +12,7 @@ import type {
   WorkloadAssumptions,
 } from '../types/swarmpair';
 import { TokenUnit } from './TokenUnit';
+import { WordEstimate } from './WordEstimate';
 import { BotConsole } from './BotConsole';
 import { OVERSIGHT, type Oversight, type BotReaction } from '../data/workbench';
 import { formatRateExact, formatUsd } from '../lib/economics';
@@ -21,6 +22,7 @@ import { ProviderLogo } from './ProviderLogo';
 interface PairBridgeProps {
   orchestrator: ModelSpec;
   oversight: Oversight;
+  preferenceSaved: boolean;
   reaction: BotReaction;
   onOversight: (level: Oversight) => void;
   soloCost: number;
@@ -72,6 +74,7 @@ function ModelRow({
 export function PairBridge({
   orchestrator,
   oversight,
+  preferenceSaved,
   reaction,
   onOversight,
   soloCost,
@@ -95,7 +98,7 @@ export function PairBridge({
         <h2 id="estimate-heading">Pair estimate</h2>
         <span className="pair-indicator">
           <i />
-          {selectedPairing ? 'Connected' : 'Standby'}
+          {selectedPairing ? 'Pair selected' : 'Standby'}
         </span>
       </div>
       <BotConsole
@@ -169,7 +172,10 @@ export function PairBridge({
               />
             </div>
             <fieldset className="oversight-control">
-              <legend>Human checkpoints</legend>
+              <legend>
+                Human checkpoints{' '}
+                {preferenceSaved && <small>Saved on this device</small>}
+              </legend>
               <div>
                 {(Object.keys(OVERSIGHT) as Oversight[]).map((level) => (
                   <button
@@ -205,8 +211,9 @@ export function PairBridge({
             {soloCost > 0 && economics.blendedCost > 0 && (
               <details className="budget-note">
                 <summary>
-                  Budget and rate details <ChevronDown size={12} />
+                  Price a word count &amp; see rates <ChevronDown size={12} />
                 </summary>
+                <WordEstimate economics={economics} />
                 <p>
                   At this input and output mix, $10 pays for about{' '}
                   <strong>{budgetTokens(economics.blendedCost)} tokens</strong>{' '}

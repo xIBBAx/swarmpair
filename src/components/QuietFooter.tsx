@@ -33,7 +33,7 @@ export function QuietFooter({
               onClick={() => {
                 if (
                   window.confirm(
-                    'Clear saved pairs, notes and custom pairings from this browser?',
+                    'Clear saved pairs, notes, custom pairings, and your review preference from this browser?',
                   )
                 )
                   onResetLocalState();

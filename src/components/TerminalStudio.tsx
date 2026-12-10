@@ -5,6 +5,7 @@ import {
   LoaderCircle,
   ChevronLeft,
   ChevronRight,
+  ArrowDownRight,
 } from 'lucide-react';
 import { BotScreen, type BotFace } from './BotConsole';
 import type { BotReaction } from '../data/workbench';
@@ -87,7 +88,10 @@ export function TerminalStudio({
   reaction,
   checkpoint,
   checkpointBusy,
+  checkpointAction,
   onCheckpoint,
+  outputLabel,
+  onOpenOutput,
 }: {
   mainShare: number;
   hasHelper: boolean;
@@ -98,7 +102,10 @@ export function TerminalStudio({
   reaction: BotReaction;
   checkpoint: string;
   checkpointBusy: boolean;
-  onCheckpoint: () => void;
+  checkpointAction: string;
+  onCheckpoint: (from: HTMLButtonElement) => void;
+  outputLabel: string;
+  onOpenOutput: (from: HTMLButtonElement) => void;
 }) {
   const [phase, setPhase] = useState<Phase>('poster');
   const [subject, setSubject] = useState<Subject>('pair');
@@ -358,8 +365,8 @@ export function TerminalStudio({
           <button
             className="photo-checkpoint"
             disabled={checkpointBusy}
-            onClick={onCheckpoint}
-            aria-label={checkpoint + ' · try the handoff'}
+            onClick={(e) => onCheckpoint(e.currentTarget)}
+            aria-label={checkpointAction}
           >
             <i />
             {checkpoint}
@@ -400,6 +407,15 @@ export function TerminalStudio({
               {hasHelper && <b>{100 - mainShare}%</b>}
             </span>
           </div>
+        )}
+        {!live && hasHelper && (
+          <button
+            className="sample-ticket"
+            aria-controls="handoff-example"
+            onClick={(e) => onOpenOutput(e.currentTarget)}
+          >
+            {outputLabel} <ArrowDownRight size={13} />
+          </button>
         )}
         <button
           className="viewer-action"

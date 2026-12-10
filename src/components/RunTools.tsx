@@ -12,7 +12,8 @@ import {
   Terminal,
 } from 'lucide-react';
 import type { EnrichedPairing } from '../types/swarmpair';
-import { fitsLens } from '../data/workbench';
+import { fitsLens, type Oversight } from '../data/workbench';
+import { PersonalBrief } from './PersonalBrief';
 
 const filters = ['All', 'Desktop / Everyone', 'Terminal & IDE'] as const;
 type ToolFilter = (typeof filters)[number];
@@ -142,7 +143,15 @@ const tools = [
   },
 ];
 
-export function RunTools({ pair }: { pair: EnrichedPairing | null }) {
+export function RunTools({
+  pair,
+  oversight,
+  onReceipt,
+}: {
+  pair: EnrichedPairing | null;
+  oversight: Oversight;
+  onReceipt: () => void;
+}) {
   const [filter, setFilter] = useState<ToolFilter>('All');
   return (
     <section
@@ -154,6 +163,7 @@ export function RunTools({ pair }: { pair: EnrichedPairing | null }) {
         Ready to try your pair?{' '}
         <span>Open-source tools that keep you in the loop.</span>
       </h2>
+      <PersonalBrief pair={pair} oversight={oversight} onReceipt={onReceipt} />
       <div className="tool-toolbar">
         <div className="choice-pills" role="group" aria-label="Tool format">
           {filters.map((f) => (

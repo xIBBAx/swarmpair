@@ -28,6 +28,7 @@ import { RoleBot } from './components/BotConsole';
 import { RunTools } from './components/RunTools';
 import {
   LENSES,
+  OVERSIGHT,
   type BotReaction,
   type Oversight,
   type WorkLens,
@@ -44,6 +45,19 @@ import { CostTuneModal } from './components/CostTuneModal';
 import { RatesFormulaModal } from './components/RatesFormulaModal';
 import { ShareCardModal } from './components/ShareCardModal';
 import { SubmitDrawer } from './components/SubmitDrawer';
+
+const STORAGE_OVERSIGHT_KEY = 'swarmpair_review_preference_v1';
+
+function readOversight(): Oversight | null {
+  try {
+    const value = window.localStorage.getItem(STORAGE_OVERSIGHT_KEY);
+    return value && Object.hasOwn(OVERSIGHT, value)
+      ? (value as Oversight)
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 const STORAGE_PAIR_VOTES_KEY = 'swarmpair_voted_pairs_v4';
 const STORAGE_SKILL_VOTES_KEY = 'swarmpair_voted_skills_v4';
@@ -80,8 +94,9 @@ export function App() {
   const [assumptions, setAssumptions] = useState<WorkloadAssumptions>({
     ...(shared?.assumptions ?? DEFAULT_ASSUMPTIONS),
   });
+  const [rememberedOversight, setRememberedOversight] = useState(readOversight);
   const [oversight, setOversight] = useState<Oversight>(
-    shared?.oversight ?? 'balanced',
+    shared?.oversight ?? rememberedOversight ?? 'balanced',
   );
   const [lens, setLens] = useState<WorkLens>('All work');
   const [feedback, setFeedback] = useState<{
@@ -318,6 +333,7 @@ export function App() {
     : null;
 
   const hasLocalState =
+    rememberedOversight !== null ||
     localPairings.length > 0 ||
     Object.values(votedPairs).some(Boolean) ||
     Object.values(votedSkills).some(Boolean) ||
@@ -394,7 +410,24 @@ export function App() {
     if (inspectedPairingId === pairingId) setInspectedPairingId(null);
   };
 
+  const chooseOversight = (level: Oversight) => {
+    setOversight(level);
+    try {
+      window.localStorage.setItem(STORAGE_OVERSIGHT_KEY, level);
+      setRememberedOversight(level);
+    } catch {
+      /* The choice still applies to this visit. */
+    }
+  };
+
   const handleResetLocalState = () => {
+    try {
+      window.localStorage.removeItem(STORAGE_OVERSIGHT_KEY);
+    } catch {
+      /* Storage can be disabled. */
+    }
+    setRememberedOversight(null);
+    setOversight('balanced');
     setVotedPairs({});
     setVotedSkills({});
     setCustomSkills({});
@@ -417,11 +450,11 @@ export function App() {
 
       <main className="site-width">
         <PairingLabHero
-          mainShare={Math.round(assumptions.orchestratorShare * 100)}
+          assumptions={assumptions}
           main={activeOrchestrator}
           pair={selectedPairing}
           oversight={oversight}
-          onOversight={setOversight}
+          onOversight={chooseOversight}
           reaction={feedback?.kind ?? null}
           onReaction={reactBots}
         />
@@ -566,9 +599,10 @@ export function App() {
             )}
           </div>
           <PairBridge
+            preferenceSaved={rememberedOversight === oversight}
             orchestrator={activeOrchestrator}
             oversight={oversight}
-            onOversight={setOversight}
+            onOversight={chooseOversight}
             reaction={feedback?.kind ?? null}
             soloCost={soloBreakdown.effectivePerM}
             selectedPairing={selectedPairing}
@@ -581,7 +615,11 @@ export function App() {
           />
         </div>
 
-        <RunTools pair={selectedPairing} />
+        <RunTools
+          pair={selectedPairing}
+          oversight={oversight}
+          onReceipt={() => reactBots('check')}
+        />
         <QuietFooter
           assumptions={assumptions}
           selectedHarness={selectedHarness}

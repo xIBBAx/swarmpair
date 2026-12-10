@@ -1,32 +1,7 @@
-import {
-  expect,
-  test as base,
-  type Locator,
-  type Page,
-} from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { checkWidth, test } from './browser';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-
-const test = base.extend<{ browserLog: void }>({
-  browserLog: [
-    async ({ page }, use) => {
-      const errors: string[] = [];
-      page.on('pageerror', (error) => errors.push(error.message));
-      page.on('console', (msg) => {
-        if (msg.type() === 'error') errors.push(msg.text());
-      });
-      const devtools = await page.context().newCDPSession(page);
-      devtools.on('Log.entryAdded', ({ entry }) => {
-        if (entry.level === 'error') errors.push(entry.text);
-      });
-      await devtools.send('Log.enable');
-      await use();
-      await devtools.detach();
-      expect(errors, 'Chrome console and uncaught page errors').toEqual([]);
-    },
-    { auto: true },
-  ],
-});
 
 const repoNames = [
   'aaif-goose/goose',
@@ -36,16 +11,6 @@ const repoNames = [
   'Aider-AI/aider',
   'cline/cline',
 ];
-
-async function checkWidth(page: Page, surface?: Locator) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
-    page.viewportSize()!.width,
-  );
-  if (surface)
-    expect(
-      await surface.evaluate((el) => el.scrollWidth - el.clientWidth),
-    ).toBeLessThanOrEqual(1);
-}
 
 async function dragSplit(page: Page, mobile: boolean) {
   const slider = page.getByRole('slider', { name: /Token split/ });
@@ -106,13 +71,18 @@ for (const [name, width, height] of [
           name: 'Pair a smart AI with a fast helper.',
         }),
       ).toBeVisible();
-      await page.getByRole('button', { name: 'See a handoff' }).click();
+      await page.getByRole('button', { name: 'Watch a handoff' }).click();
       const relay = page.locator('.relay-active');
+      await relay.getByRole('button', { name: 'Step in' }).click();
+      await relay.locator('.practice-plan summary').click();
       const approve = relay.getByRole('button', {
         name: 'Approve plan & hand off →',
       });
       await expect(approve).toBeVisible();
-      await expect(relay.locator('ol li')).toHaveCount(3);
+      await expect(
+        relay.getByRole('button', { name: 'Preview', exact: true }),
+      ).toBeVisible();
+      await expect(relay.locator('.practice-plan ol li')).toHaveCount(3);
       await expect(relay.locator('[data-role="main"]')).toHaveAttribute(
         'data-face',
         'planning',
@@ -125,6 +95,7 @@ for (const [name, width, height] of [
       await page
         .getByRole('button', { name: 'Turn 40 messy notes into a report' })
         .click();
+      await relay.locator('.practice-plan summary').click();
       await expect(relay).toContainText('Group the 40 notes by theme');
       await approve.click();
       await expect(relay.locator('.cord-pulse')).toHaveCSS(
@@ -135,8 +106,11 @@ for (const [name, width, height] of [
         'data-face',
         'working',
       );
-      await expect(relay.getByRole('status')).toContainText(
-        'Saved 79% · Ready for your final check ✓',
+      await expect(relay.locator('.relay-status')).toContainText(
+        'Ready for your final check',
+      );
+      await expect(relay.locator('.relay-status')).toContainText(
+        'estimated text cost is 79% lower',
       );
       await expect(relay.locator('[data-face="happy"]')).toHaveCount(2);
       await relay
@@ -145,6 +119,20 @@ for (const [name, width, height] of [
       await expect(relay.getByRole('status')).toContainText(
         'Final check complete',
       );
+      await page.getByRole('button', { name: 'Sample field report' }).click();
+      await expect(relay).toHaveAttribute('data-beat', 'reviewed');
+      await relay.getByRole('button', { name: /Change one detail/ }).click();
+      await relay
+        .getByRole('button', { name: 'Most mentioned', exact: true })
+        .click();
+      await expect(relay).toHaveAttribute('data-beat', 'reviewed');
+      await relay
+        .getByRole('button', { name: 'Accessibility', exact: true })
+        .click();
+      await expect(relay).toHaveAttribute('data-beat', 'done');
+      await relay
+        .getByRole('button', { name: 'Mark final check complete' })
+        .click();
       await relay.getByRole('button', { name: 'Replay handoff' }).click();
       await expect(approve).toBeVisible();
       await page.getByRole('button', { name: 'Hands-on', exact: true }).click();
@@ -163,6 +151,7 @@ for (const [name, width, height] of [
       await expect(relay.getByRole('status')).toContainText(
         'Ready for your final check',
       );
+      await relay.locator('.practice-plan summary').click();
       await relay.getByRole('button', { name: 'Auto-handoff' }).click();
       await expect(
         page.getByRole('button', { name: 'Light touch', exact: true }),
@@ -176,11 +165,9 @@ for (const [name, width, height] of [
         page.getByRole('button', { name: 'Balanced', exact: true }),
       ).toHaveAttribute('aria-pressed', 'true');
       await checkWidth(page, relay);
-      await relay
-        .getByRole('button', { name: 'Close handoff example' })
-        .click();
+      await page.getByRole('button', { name: 'Close handoff example' }).click();
       await expect(
-        page.getByRole('button', { name: 'See a handoff' }),
+        page.getByRole('button', { name: 'Fix & format a 20-file project' }),
       ).toBeFocused();
     });
 
