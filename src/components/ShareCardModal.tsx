@@ -10,9 +10,21 @@ import {
 import type { ShareCardTheme } from '../types/swarmpair';
 import { Button, Modal } from './Controls';
 
-type Props = Omit<CardSpec, 'mode' | 'theme'> & { onClose: () => void; onReceipt: () => void };
-export function ShareCardModal({ pair, shortlist, assumptions, oversight, onClose, onReceipt }: Props) {
-  const [mode, setMode] = useState<CardMode>('pair'),
+type Props = Omit<CardSpec, 'mode' | 'theme'> & {
+  initialMode?: CardMode;
+  onClose: () => void;
+  onReceipt: () => void;
+};
+export function ShareCardModal({
+  pair,
+  shortlist,
+  assumptions,
+  oversight,
+  initialMode = 'pair',
+  onClose,
+  onReceipt,
+}: Props) {
+  const [mode, setMode] = useState<CardMode>(initialMode),
     [theme, setTheme] = useState<ShareCardTheme>('light');
   const [preview, setPreview] = useState<{ key: string; url: string } | null>(null),
     [notice, setNotice] = useState(''),
@@ -69,7 +81,7 @@ export function ShareCardModal({ pair, shortlist, assumptions, oversight, onClos
         <div className="segments" role="group" aria-label="Card format">
           {(['pair', 'poll'] as const).map((m) => (
             <Button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>
-              {m === 'pair' ? 'Share my pair' : 'Community poll'}
+              {m === 'pair' ? 'My Swarm Pair' : 'Ask Community Poll'}
             </Button>
           ))}
         </div>

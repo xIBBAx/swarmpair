@@ -50,6 +50,8 @@ export async function checkWidth(page: Page, surface?: Locator) {
 }
 
 export async function dragSplit(page: Page, target: 0 | 100) {
+  const disclosure = page.locator('.cost-comparison');
+  if ((await disclosure.getAttribute('open')) === null) await disclosure.locator('summary').click();
   const slider = page.locator('#token-split');
   await slider.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const box = (await slider.boundingBox())!;

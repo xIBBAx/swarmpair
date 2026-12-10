@@ -4,44 +4,44 @@ export const chapters = [
   {
     id: 'handoff',
     label: 'Handoff',
-    title: 'Direct a',
+    title: 'Watch a swarm',
     accent: 'handoff.',
-    next: 'Choose a planner',
+    next: 'Pick a main AI',
     target: 'handoff',
     control: '.brass-gate:not(:disabled), .scenarios button:not(:disabled)',
   },
   {
     id: 'main',
     label: 'Main AI',
-    title: 'Choose your',
-    accent: 'planner.',
+    title: 'Pick your',
+    accent: 'main AI.',
     next: 'Find a helper',
     target: 'planner',
-    control: 'button[aria-pressed="true"]',
+    control: '.main-options button[aria-pressed="true"], #main-search',
   },
   {
     id: 'helper',
-    label: 'Helper',
-    title: 'Choose your',
-    accent: 'helper.',
-    next: 'Compare costs',
+    label: 'Specialty',
+    title: 'Find a helper',
+    accent: 'by specialty.',
+    next: 'Review my setup',
     target: 'helpers',
     control: '.helper-row[data-selected="true"] .choose-helper, .empty button',
   },
   {
     id: 'estimate',
-    label: 'Estimate',
+    label: 'Setup',
     title: 'Decide when to',
     accent: 'step in.',
     next: 'Write the prompt',
     target: 'estimate',
-    control: '#token-split',
+    control: '.checkpoints button[aria-pressed="true"]',
   },
   {
     id: 'run',
     label: 'Run',
-    title: 'Make the task',
-    accent: 'yours.',
+    title: 'Copy a prompt',
+    accent: 'or ask the community.',
     next: 'Finish walkthrough',
     target: 'run-tools',
     control: '.starter summary, .tool-track a',
@@ -118,7 +118,9 @@ export function useWalkthrough(initialView?: WalkthroughView, initialFailure = f
     landing.current = null;
     if (chapter.id === 'handoff') {
       document.getElementById('start-walkthrough')?.focus({ preventScroll: true });
-      document.getElementById('page-title')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      document
+        .getElementById('page-title')
+        ?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     } else {
       revealChapter(chapter);
       focusControl(chapter);
@@ -168,7 +170,9 @@ export function useWalkthrough(initialView?: WalkthroughView, initialFailure = f
       history.replaceState(
         history.state,
         '',
-        location.pathname + location.search + (chapter.id === 'handoff' ? '' : '#' + chapter.target),
+        location.pathname +
+          location.search +
+          (chapter.id === 'handoff' ? '' : '#' + chapter.target),
       );
     }
     setStep(null);

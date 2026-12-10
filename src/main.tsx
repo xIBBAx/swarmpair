@@ -2,6 +2,7 @@ import { render } from 'preact';
 import './styles/tokens.css';
 import './styles/app.css';
 import App from './App';
+import { loadDirectory } from './data/models';
 import { loadWalkthrough, type WalkthroughView } from './lib/walkthrough';
 
 // Chromium treats clicked text fields as focus-visible. Keep their pointer state quiet.
@@ -28,9 +29,20 @@ function mount(initialView?: WalkthroughView, initialTourFailure = false) {
     document.getElementById('root')!,
   );
 }
-if (location.hash === '#walkthrough') {
-  void loadWalkthrough().then(
-    ({ Walkthrough }) => mount(location.hash === '#walkthrough' ? Walkthrough : undefined),
-    () => mount(undefined, true),
-  );
-} else mount();
+async function start() {
+  if (
+    new URLSearchParams(location.search)
+      .get('pair')
+      ?.split('__')
+      .some((id) => id.startsWith('or/'))
+  ) {
+    await loadDirectory().catch(() => {});
+  }
+  if (location.hash === '#walkthrough') {
+    void loadWalkthrough().then(
+      ({ Walkthrough }) => mount(location.hash === '#walkthrough' ? Walkthrough : undefined),
+      () => mount(undefined, true),
+    );
+  } else mount();
+}
+void start();

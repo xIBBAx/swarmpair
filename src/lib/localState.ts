@@ -3,6 +3,7 @@ import { OVERSIGHT, type Oversight } from '../data/workbench';
 import type { ModelSpec, PairingEntry } from '../types/swarmpair';
 
 export const keys = {
+  votes: 'swarmpair_run_votes_v1',
   saves: 'swarmpair_voted_pairs_v4',
   review: 'swarmpair_review_preference_v1',
   custom: 'swarmpair_custom_helpers_v1',
@@ -39,8 +40,11 @@ export function writeReview(value: Oversight) {
     /* Session-only. */
   }
 }
-export function readSaves(fallback: Record<string, boolean> = {}): Record<string, boolean> {
-  const value = read(keys.saves);
+export function readMarks(
+  key: string,
+  fallback: Record<string, boolean> = {},
+): Record<string, boolean> {
+  const value = read(key);
   return value && typeof value === 'object' && !Array.isArray(value)
     ? Object.fromEntries(Object.entries(value).filter(([, saved]) => saved === true))
     : fallback;
@@ -61,7 +65,7 @@ export function readCustom(fallback: PairingEntry[] = []): PairingEntry[] {
       !record(v) ||
       typeof v.id !== 'string' ||
       typeof v.orchestratorId !== 'string' ||
-      !MODEL_BY_ID[v.orchestratorId] ||
+      !(MODEL_BY_ID[v.orchestratorId] || /^(or|unlisted)\/[^\s].{0,150}$/.test(v.orchestratorId)) ||
       typeof v.subAgentId !== 'string' ||
       typeof v.primaryRole !== 'string'
     )
@@ -90,7 +94,6 @@ export function readCustom(fallback: PairingEntry[] = []): PairingEntry[] {
         harnesses: labels(v.harnesses),
         strengths: labels(v.strengths ?? v.underratedSkills),
         cautions: labels(v.cautions ?? v.overratedSkills),
-        effortGuidance: typeof v.effortGuidance === 'string' ? v.effortGuidance : undefined,
       },
     ];
   });
@@ -107,12 +110,10 @@ export function customModel(
     name,
     shortName: name,
     provider: 'Custom',
-    capability: 'subagent',
+    tier: 'small',
+    trait: 'Custom helper',
     apiModelId: 'YOUR_HELPER_MODEL_ID',
     openCodeProviderPrefix: 'YOUR_PROVIDER_ID',
-    contextWindow: 'Unlisted',
-    recommendedEffort: 'Unlisted',
-    effortNote: 'Choose a supported thinking setting in your provider.',
     isCustom: true,
     rates: { inputPerM: read, cachedInputPerM: cached, outputPerM: write },
   };

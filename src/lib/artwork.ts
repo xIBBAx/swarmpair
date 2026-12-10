@@ -37,7 +37,6 @@ export interface MeterState {
   oversight: Oversight;
   receipt?: boolean;
   custom?: boolean;
-  speed?: number;
 }
 function machine(x: number, main: boolean, active: boolean, receipt: boolean, workload: number) {
   const name = main ? 'main' : 'helper';
@@ -84,7 +83,8 @@ function machine(x: number, main: boolean, active: boolean, receipt: boolean, wo
 export function meterSvg(state: MeterState, dark = false) {
   const { main, helper, share, oversight, receipt = false } = state;
   const fg = dark ? 'var(--forest-muted)' : 'var(--ink-secondary)';
-  const caption = (label: string) => escapeText(label.length > 15 ? label.slice(0, 14) + '…' : label);
+  const caption = (label: string) =>
+    escapeText(label.length > 15 ? label.slice(0, 14) + '…' : label);
   const left = share === 0 ? 'BYPASSED' : main;
   const right = share === 100 ? 'STANDBY' : state.custom ? 'CUSTOM HELPER' : helper;
   const dots = Array.from(
@@ -103,11 +103,15 @@ export function meterSvg(state: MeterState, dark = false) {
     '" stroke-width="2.3"/>' +
     (share > 0 && share < 100
       ? '<path class="meter-signal" style="animation-duration:' +
-        Math.max(500, 2600 - (state.speed ?? 100) * 3 + share * 5) +
+        2300 +
+        share * 5 +
         'ms" d="M76 39h141" fill="none" stroke="var(--phosphor)" stroke-width="2" stroke-dasharray="4 140"/>'
       : '') +
     machine(0, true, share > 0, receipt, share) +
     machine(215, false, share < 100, receipt, 100 - share) +
+    (share < 100
+      ? '<rect x="268" y="8" width="20" height="12" rx="4" fill="var(--chassis-mint)"/><text x="278" y="17" text-anchor="middle" font-family="monospace" font-size="9" fill="var(--glass)">×3</text>'
+      : '') +
     '<rect x="126" y="23" width="42" height="29" rx="6" fill="var(--checkpoint-bg)" stroke="var(--checkpoint-border)"/>' +
     '<text x="147" y="36" text-anchor="middle" font-family="monospace" font-size="9" font-weight="bold" fill="var(--checkpoint-ink)">YOU</text>' +
     dots +

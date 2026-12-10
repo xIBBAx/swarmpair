@@ -230,7 +230,7 @@
 .guided-view .main-options .model-id {
   font-size: 15px;
 }
-.guided-view .option-cost {
+.guided-view .option-trait {
   margin: 0;
   gap: 12px;
   font-size: 12px;
@@ -250,23 +250,6 @@
 }
 .walk-example {
   justify-self: start;
-}
-.walk-tools summary {
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 550;
-  font-size: 13px;
-  color: var(--accent-green);
-  min-height: 42px;
-}
-.walk-tools[open] summary svg {
-  transform: rotate(180deg);
-}
-.walk-tools .tool-tracks {
-  margin-top: 12px;
 }
 @keyframes walk-enter {
   from {

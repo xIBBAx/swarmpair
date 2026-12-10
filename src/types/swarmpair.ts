@@ -10,12 +10,13 @@ export type ProviderName =
   | 'Xiaomi'
   | 'Qwen'
   | 'Custom';
-export type ModelRoleCapability = 'orchestrator' | 'subagent' | 'both';
-export type HarnessId = 'Claude Code' | 'OpenCode' | 'Codex CLI' | 'Antigravity' | 'Cline';
 export type DeepSeekTier = 'peak' | 'off-peak';
 export type WorkloadProfileId = 'heavy-read' | 'balanced' | 'heavy-gen';
 export type ActiveSheet =
-  { kind: 'none' } | { kind: 'share' } | { kind: 'rates' } | { kind: 'custom-helper' };
+  | { kind: 'none' }
+  | { kind: 'share'; mode?: 'pair' | 'poll' }
+  | { kind: 'rates' }
+  | { kind: 'custom-helper' };
 export type CostDelta =
   | { direction: 'saving'; pct: number; usdSaved: number }
   | { direction: 'neutral'; pct: 0; usdSaved: 0 }
@@ -27,7 +28,6 @@ export type HandoffState =
   | { phase: 'awaiting-human'; scenarioId: ScenarioId; gate: 'plan' | 'edit' }
   | { phase: 'executing'; scenarioId: ScenarioId }
   | { phase: 'complete'; scenarioId: ScenarioId; approved: boolean };
-export type SpeedLabel = 'Instant' | 'Very fast' | 'Fast' | 'Steady' | 'Unlisted';
 export type ShareCardTheme = 'light' | 'dark';
 
 export interface PricingRates {
@@ -42,13 +42,13 @@ export interface ModelSpec {
   provider: ProviderName;
   apiModelId: string;
   openCodeProviderPrefix: string;
-  capability: ModelRoleCapability;
-  contextWindow: string;
-  avgTokPerSec?: number;
-  recommendedEffort: string;
-  effortNote: string;
-  configEffortValue?: string;
-  rates: PricingRates;
+  tier: 'flagship' | 'small' | 'search';
+  trait: string;
+  released?: string;
+  source?: string;
+  publisher?: string;
+  local?: boolean;
+  rates: PricingRates | null;
   offPeakRates?: PricingRates;
   footnote?: string;
   isCustom?: boolean;
@@ -61,8 +61,6 @@ export interface PairingEntry {
   harnesses: string[];
   strengths: string[];
   cautions: string[];
-  recommendedHelperEffort?: string;
-  effortGuidance?: string;
   customSubAgent?: ModelSpec;
 }
 export interface PairingConfigs {
@@ -96,5 +94,6 @@ export interface EnrichedPairing {
   pairing: PairingEntry;
   orchestrator: ModelSpec;
   subAgent: ModelSpec;
-  economics: PairingEconomics;
+  economics: PairingEconomics | null;
+  fit: import('../data/pairings').SwarmFit;
 }

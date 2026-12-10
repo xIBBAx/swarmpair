@@ -1,5 +1,5 @@
 import { BRAND_PATHS, meterSvg, resolveSvgColors } from './artwork';
-import { deltaLabel, WORKLOAD_PROFILES } from './economics';
+import { receipts } from '../data/community';
 import { OVERSIGHT, type Oversight } from '../data/workbench';
 import type { EnrichedPairing, ShareCardTheme, WorkloadAssumptions } from '../types/swarmpair';
 
@@ -13,7 +13,6 @@ export interface CardSpec {
   mode: CardMode;
 }
 type Context = CanvasRenderingContext2D;
-const money = (n: number) => (n > 0 && n < 0.005 ? '<$0.01' : '$' + n.toFixed(2));
 function palette(dark: boolean) {
   const css = getComputedStyle(document.documentElement);
   const get = (key: string) => css.getPropertyValue('--' + key).trim();
@@ -24,7 +23,6 @@ function palette(dark: boolean) {
     rule: get(dark ? 'forest-rule' : 'rule-strong'),
     surface: get(dark ? 'forest-surface' : 'paper-subtle'),
     green: get(dark ? 'saving-dark' : 'saving-light'),
-    red: get(dark ? 'costlier-dark' : 'costlier-light'),
   };
 }
 function fit(ctx: Context, text: string, width: number) {
@@ -91,32 +89,50 @@ async function svgImage(svg: string) {
   }
 }
 export function cardTitle({ pair, mode }: CardSpec) {
-  const { orchestrator: m, subAgent: h, economics: e } = pair;
-  if (mode === 'poll') return 'Using ' + m.name + '? Which helper would you choose?';
-  if (e.delta.direction === 'saving')
-    return 'I pair ' + m.name + ' + ' + h.name + ' for ' + deltaLabel(e.delta) + '.';
-  if (e.delta.direction === 'neutral') return m.name + ' + ' + h.name + ' at the same cost.';
-  return m.name + ' + ' + h.name + ' costs ' + deltaLabel(e.delta) + ' at this split.';
+  return mode === 'poll'
+    ? 'I run ' +
+        pair.orchestrator.shortName +
+        '. Which swarm would you use for research or bulk edits?'
+    : pair.orchestrator.id === pair.subAgent.id
+      ? pair.orchestrator.shortName + ' + parallel copies'
+      : pair.orchestrator.shortName + ' → ' + pair.subAgent.shortName;
 }
 export function cardCaption(spec: CardSpec) {
-  const { pair, oversight, assumptions: a } = spec;
-  const e = pair.economics;
+  const { pair, oversight, mode } = spec;
+  if (mode === 'poll')
+    return [
+      cardTitle(spec),
+      'Which helper do you use, for which job, and in which tool?',
+      ...pollChoices(spec).map((p) => p.subAgent.name + ' · ' + p.fit.specialty),
+    ].join('\n');
+  const source = pair.fit.receipts[0];
   return [
     cardTitle(spec),
-    pair.orchestrator.name + ' + ' + pair.subAgent.name,
-    money(e.blendedCost) +
-      ' paired / ' +
-      money(e.soloCost) +
-      ' main alone per 1M tokens (about 750,000 English words).',
-    Math.round(a.orchestratorShare * 100) + '% main · ' + OVERSIGHT[oversight].description,
-    pair.subAgent.isCustom
-      ? 'Custom helper prices supplied locally. Main model at December 9, 2026 reference rates.'
-      : 'December 9, 2026 reference rates.',
-  ].join('\n');
+    pair.fit.specialty + ' · ' + pair.fit.signal,
+    pair.fit.why,
+    pair.fit.scope + '.',
+    OVERSIGHT[oversight].description,
+    ...(spec.assumptions.orchestratorShare === 1
+      ? ['Current workload is entirely assigned to the main model.']
+      : spec.assumptions.orchestratorShare === 0
+        ? ['Current workload is entirely assigned to the helper.']
+        : []),
+    source ? receipts[source][1] : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+function pollChoices(spec: CardSpec) {
+  const choices = [spec.pair];
+  for (const p of spec.shortlist) {
+    if (!choices.some((other) => other.fit.specialty === p.fit.specialty)) choices.push(p);
+    if (choices.length === 3) break;
+  }
+  return choices;
 }
 export async function renderShareCard(spec: CardSpec): Promise<Blob> {
   const { pair, assumptions: a, oversight, mode, theme } = spec;
-  const { orchestrator: main, subAgent: helper, economics: e, pairing: entry } = pair;
+  const { orchestrator: main, subAgent: helper, fit: swarm } = pair;
   await Promise.all([
     document.fonts.load('400 54px Newsreader'),
     document.fonts.load('550 22px Inter'),
@@ -129,7 +145,13 @@ export async function renderShareCard(spec: CardSpec): Promise<Blob> {
   const meter = await svgImage(
     resolveSvgColors(
       meterSvg(
-        { main: main.shortName, helper: helper.shortName, share, oversight, custom: helper.isCustom },
+        {
+          main: main.shortName,
+          helper: helper.shortName,
+          share,
+          oversight,
+          custom: helper.isCustom,
+        },
         dark,
       ),
     ).replace('width="294" height="79"', 'width="1176" height="316"'),
@@ -168,7 +190,7 @@ export async function renderShareCard(spec: CardSpec): Promise<Blob> {
   drawBrand(ctx, p);
   ctx.textAlign = 'right';
   text(
-    helper.isCustom ? 'Custom helper rates · main at 9 Dec 2026' : 'Reference rates · 9 Dec 2026',
+    mode === 'poll' ? 'Ask Community Poll' : 'My Swarm Pair',
     1148,
     53,
     '500 15px "JetBrains Mono"',
@@ -183,33 +205,37 @@ export async function renderShareCard(spec: CardSpec): Promise<Blob> {
   ctx.roundRect(52, 233, 574, 194, 8);
   ctx.fill();
   ctx.drawImage(meter, 75, 253, 528, 142);
-  text(share + '% main', 82, 414, '500 14px "JetBrains Mono"', p.muted);
+  text(share === 0 ? 'Main bypassed' : 'SP / MAIN', 82, 414, '500 14px "JetBrains Mono"', p.muted);
   ctx.textAlign = 'right';
-  text(100 - share + '% helper', 596, 414, '500 14px "JetBrains Mono"', p.muted);
+  text(
+    share === 100 ? 'Helper on standby' : 'SP / HELPER',
+    596,
+    414,
+    '500 14px "JetBrains Mono"',
+    p.muted,
+  );
   ctx.textAlign = 'left';
-  text('Estimated pair cost', 675, 255, '550 20px Inter', p.muted);
-  text(money(e.blendedCost), 671, 325, '500 72px Newsreader', p.ink, 477);
-  text('per 750k English words  /  1M tokens', 675, 354, '400 16px "JetBrains Mono"', p.muted, 468);
-  const semantic =
-    e.delta.direction === 'costlier' ? p.red : e.delta.direction === 'saving' ? p.green : p.muted;
-  text('Main alone  ' + money(e.soloCost), 675, 386, '500 19px Inter', p.muted);
-  const detail =
-    e.delta.direction === 'neutral'
-      ? 'Same cost · 0% difference'
-      : deltaLabel(e.delta) +
-        ' cost · ' +
-        money(e.delta.direction === 'saving' ? e.delta.usdSaved : e.delta.usdExtra) +
-        (e.delta.direction === 'saving' ? ' saved' : ' extra');
-  ctx.fillStyle = semantic;
-  ctx.fillRect(675, 404, 5, 20);
-  text(detail, 691, 421, '600 21px Inter', semantic, 456);
+  text(mode === 'poll' ? 'Current choice' : swarm.signal, 656, 259, '600 18px Inter', p.green);
+  para(swarm.specialty, 656, 312, 492, '500 43px Newsreader', 42, 2);
+  para(
+    mode === 'pair'
+      ? swarm.why
+      : 'Tell me what you delegate, which model you use and how you check the result.',
+    656,
+    371,
+    485,
+    '400 19px Inter',
+    23,
+    3,
+    p.muted,
+  );
   rule(445);
   text(OVERSIGHT[oversight].label, 52, 480, '600 18px Inter');
   let x = 205;
   ctx.font = '500 17px Inter';
   const steps = OVERSIGHT[oversight].rule
     .split(' → ')
-    .map((step) => (share === 100 && step === 'Helper builds' ? 'Main AI works' : step));
+    .map((step) => (share === 100 && step === 'Workers run' ? 'Main AI works' : step));
   steps.forEach((step, index) => {
     text(step, x, 480, '500 17px Inter');
     x += ctx.measureText(step).width + 13;
@@ -220,42 +246,31 @@ export async function renderShareCard(spec: CardSpec): Promise<Blob> {
   });
   rule(502);
   if (mode === 'pair') {
-    const strength = entry.strengths[0] ?? entry.primaryRole;
-    const caution =
-      entry.cautions[0] ?? 'These are your supplied rates. Confirm provider access and actual usage.';
-    text(entry.strengths.length ? 'Strength' : 'Assigned role', 52, 540, '550 16px Inter', p.green);
-    text('Watch for', 629, 540, '550 16px Inter', p.muted);
-    para(strength, 52, 573, 526, '400 24px Newsreader', 24, 2);
-    para(caution, 629, 573, 515, '400 24px Newsreader', 24, 2);
+    text('Best for', 52, 536, '550 16px Inter', p.green);
+    text('Watch out for', 629, 536, '550 16px Inter', p.muted);
+    para(swarm.best, 52, 567, 526, '400 24px Newsreader', 24, 3);
+    para(swarm.caution, 629, 567, 515, '400 24px Newsreader', 24, 3);
   } else {
     text('Helper choices', 52, 536, '550 16px Inter', p.muted);
-    const choices = [pair, ...spec.shortlist.filter((row) => row.pairing.id !== entry.id)].slice(0, 3);
+    const choices = pollChoices(spec);
     choices.forEach((item, i) => {
       const left = 52 + i * 368;
       text(item.subAgent.name, left, 572, '550 21px Inter', p.ink, 348);
-      text(
-        money(item.economics.blendedCost) + ' paired',
-        left,
-        601,
-        '400 16px "JetBrains Mono"',
-        p.muted,
-        348,
-      );
+      text(item.fit.specialty, left, 601, '400 16px "JetBrains Mono"', p.muted, 348);
     });
   }
   rule(626);
   text(
-    WORKLOAD_PROFILES[a.profile].ratioLabel +
-      ' read/write · ' +
-      Math.round(a.cacheHitRate * 100) +
-      '% of input cached' +
-      (helper.offPeakRates ? ' · ' + a.deepseekTier + ' rates' : ''),
+    mode === 'pair' ? swarm.scope : 'Community question · reply with your setup',
     52,
     655,
     '400 15px "JetBrains Mono"',
     p.muted,
   );
   return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(Error('PNG encoding failed'))), 'image/png'),
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(Error('PNG encoding failed'))),
+      'image/png',
+    ),
   );
 }

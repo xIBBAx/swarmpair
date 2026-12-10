@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
-import { ArrowDown, ArrowRight, Check, Compass } from 'lucide-preact';
+import { ArrowDown, Check, Compass } from 'lucide-preact';
 import { OVERSIGHT, SCENARIOS, type Oversight } from '../data/workbench';
 import type { EnrichedPairing, HandoffState, ModelSpec, ScenarioId } from '../types/swarmpair';
-import { deltaLabel, formatUsd } from '../lib/economics';
 import { loadWalkthrough, type WalkthroughStep } from '../lib/walkthrough';
 import { BotHardware } from './BotHardware';
 import { Button } from './Controls';
@@ -70,7 +69,9 @@ export function HeroStage({
   };
   const [run, setRun] = useState<Run>(idle);
   const [rules, setRules] = useState(false);
-  const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [reduced, setReduced] = useState(
+    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
   const { stage, watch, tweak } = run;
   const { phase, scenarioId } = stage;
   const task = SCENARIOS[scenarioId];
@@ -135,7 +136,11 @@ export function HeroStage({
   }
   function approve() {
     if (stage.phase === 'awaiting-human') {
-      setRun({ ...run, editChecked: stage.gate === 'edit', stage: { phase: 'executing', scenarioId } });
+      setRun({
+        ...run,
+        editChecked: stage.gate === 'edit',
+        stage: { phase: 'executing', scenarioId },
+      });
     } else if (stage.phase === 'complete' && !stage.approved) {
       setRun({ ...run, stage: { ...stage, approved: true } });
     } else setRules(!rules);
@@ -171,17 +176,16 @@ export function HeroStage({
     <section className="hero site-width" aria-labelledby="page-title">
       <div className="hero-copy">
         <h1 id="page-title">
-          Pair a smart AI
-          <br />
-          with a <em>fast helper.</em>
+          Pick your main AI. <em>See which sub-agent swarm fits best.</em>
         </h1>
         <p>
-          One AI plans. A faster helper does the legwork. Choose where to step in and see what the two
-          would cost.
+          Different helpers shine at different jobs—research, bulk edits, fast drafts, or parallel
+          runs. See what the community pairs with your model, keep yourself in the loop, and check
+          costs only when you want to.
         </p>
         <div className="hero-actions">
           <a className="button primary" href="#workbench">
-            Build a pair <ArrowDown size={16} strokeWidth={1.6} />
+            Find my swarm <ArrowDown size={16} strokeWidth={1.6} />
           </a>
           {!tourStep && (
             <Button
@@ -207,6 +211,12 @@ export function HeroStage({
         aria-label="Live handoff example"
         data-phase={phase}
       >
+        {pair && (
+          <div className="stage-fit">
+            <strong>{pair.fit.specialty}</strong>
+            <span className="signal-pill">{pair.fit.signal}</span>
+          </div>
+        )}
         <BotHardware
           main={main.shortName}
           helper={pair?.subAgent.shortName ?? 'Select a helper'}
@@ -280,11 +290,10 @@ export function HeroStage({
                   </Button>
                 </div>
               ) : phase === 'complete' && pair ? (
-                <div className="story-receipt" data-direction={pair.economics.delta.direction}>
-                  <span>{formatUsd(pair.economics.soloCost)} alone</span>
-                  <ArrowRight size={13} strokeWidth={1.6} />
+                <div className="story-receipt">
                   <strong>
-                    {formatUsd(pair.economics.blendedCost)} paired · {deltaLabel(pair.economics.delta)}
+                    {share === 100 ? main.shortName : pair.subAgent.shortName} ·{' '}
+                    {share === 100 ? 'Solo run' : 'Example complete'}
                   </strong>
                   {reduced && !stage.approved && (
                     <Button onClick={() => start(scenarioId, true)}>Review steps</Button>

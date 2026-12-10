@@ -2,7 +2,7 @@
   "name": "swarmpair",
   "private": true,
   "version": "0.1.0",
-  "description": "Compare AI pairs, preview human checkpoints and estimate text costs in the browser.",
+  "description": "Find helper swarms by specialty and community evidence, with optional human checkpoints and cost comparisons.",
   "type": "module",
   "scripts": {
     "dev": "vite",

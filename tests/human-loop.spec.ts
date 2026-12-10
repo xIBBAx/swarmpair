@@ -21,8 +21,8 @@ test('each handoff responds to the chosen plan without moving the page', async (
     await expect(stage).toHaveAttribute('data-phase', 'executing');
     await expect(stage).toHaveAttribute('data-phase', 'complete');
     await expect(stage.getByRole('status')).toContainText(result);
-    await expect(stage.locator('.story-receipt')).toContainText('$4.92 alone');
-    await expect(stage.locator('.story-receipt')).toContainText('$1.05 paired');
+    await expect(stage.locator('.story-receipt')).toContainText('Haiku 5.5');
+    await expect(stage.locator('.story-receipt')).toContainText('Example complete');
     expect(await page.evaluate(() => window.scrollY)).toBe(start);
   }
   await expect(stage.locator('.story-heading')).not.toContainText('Reviewed by you');
@@ -80,11 +80,11 @@ test('configuration permissions change with the review preference', async ({ pag
   await context.grantPermissions(['clipboard-write', 'clipboard-read']);
   await page.goto('/');
   const row = page.locator('.helper-row').first();
-  await row.getByRole('button', { name: 'Details & setup' }).click();
+  await row.getByRole('button', { name: 'Why devs pair this & setup' }).click();
   for (const [name, effect, edit] of [
     ['Hands-on', 'ask', true],
     ['Light touch', 'allow', false],
-    ['Balanced', 'ask', false],
+    ['Balanced', 'allow', false],
   ] as const) {
     await page.locator('#estimate').getByRole('button', { name, exact: true }).click();
     const config = JSON.parse(await row.locator('pre').innerText());
@@ -109,6 +109,7 @@ test('the directory groups six tools and the copyable brief follows the selected
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
   await page.getByRole('link', { name: 'Run your pair' }).click();
+  await page.locator('.walk-tools summary').click();
   const track = page.locator('.tool-track');
   await expect(track).toHaveCount(2);
   expect(await track.first().locator('h4').allTextContents()).toEqual([
@@ -116,7 +117,11 @@ test('the directory groups six tools and the copyable brief follows the selected
     'Cherry Studio ',
     'AnythingLLM ',
   ]);
-  expect(await track.last().locator('h4').allTextContents()).toEqual(['OpenCode ', 'Cline ', 'Aider ']);
+  expect(await track.last().locator('h4').allTextContents()).toEqual([
+    'OpenCode ',
+    'Cline ',
+    'Aider ',
+  ]);
   const external = page.locator('.tool-track a');
   await expect(external).toHaveCount(12);
   expect(
@@ -135,12 +140,12 @@ test('the directory groups six tools and the copyable brief follows the selected
   await page.getByRole('button', { name: 'Copy prompt' }).click();
   const read = () => page.evaluate(() => navigator.clipboard.readText());
   expect(await read()).toContain('Summarize the committee notes.');
-  expect(await read()).toContain('Muse Ember');
-  await page.getByRole('button', { name: 'Compare Claude Haiku 5.5', exact: true }).click();
+  expect(await read()).toContain('parallel copies of Claude Haiku 5.5');
+  await page.getByRole('button', { name: 'Choose Claude Sonnet 5.5', exact: true }).click();
   await page.locator('#estimate').getByRole('button', { name: 'Hands-on', exact: true }).click();
   await page.getByRole('button', { name: 'Copy prompt' }).click();
   const prompt = await read();
-  expect(prompt).toContain('Claude Haiku');
+  expect(prompt).toContain('Claude Sonnet');
   expect(prompt).toContain('each substantial edit');
   await page.evaluate(() =>
     Object.defineProperty(navigator, 'clipboard', {
@@ -178,18 +183,24 @@ test('old local helpers migrate and shared views override the stored review pref
     localStorage.setItem('swarmpair_review_preference_v1', 'hands-on');
   });
   await page.reload();
-  const legacy = page.getByRole('button', { name: 'Compare Legacy assistant', exact: true });
+  const legacy = page.getByRole('button', { name: 'Choose Legacy assistant', exact: true });
   await expect(legacy).toBeVisible();
   await legacy.click();
   await expect(page.locator('.bot-meter')).toContainText('CUSTOM HELPER');
   await page
     .locator('.helper-row[data-selected=true]')
-    .getByRole('button', { name: 'Details & setup' })
+    .getByRole('button', { name: 'Why devs pair this & setup' })
     .click();
   await expect(page.locator('.setup-panel')).toContainText('Edit closely');
-  const id = await page.locator('.helper-row').first().locator('.detail-slide').getAttribute('id');
+  const id = await page
+    .locator('.helper-row')
+    .first()
+    .locator('.detail-toggle')
+    .getAttribute('aria-controls');
   await page.goto(
-    '/?pair=' + encodeURIComponent(id!.slice('details-'.length)) + '&main=100&oversight=light-touch',
+    '/?pair=' +
+      encodeURIComponent(id!.slice('details-'.length)) +
+      '&main=100&oversight=light-touch',
   );
   await expect(page.locator('#token-split')).toHaveValue('100');
   await expect(
@@ -200,7 +211,9 @@ test('old local helpers migrate and shared views override the stored review pref
   );
 });
 
-test('the estimate shortcut is visible only while it helps navigate on a phone', async ({ page }) => {
+test('the estimate shortcut is visible only while it helps navigate on a phone', async ({
+  page,
+}) => {
   await page.goto('/');
   const jump = page.locator('.mobile-estimate-link');
   await expect(jump).toBeHidden();

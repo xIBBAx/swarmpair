@@ -1,0 +1,214 @@
+.sheet {
+  inset: 0;
+  width: min(720px, calc(100% - 28px));
+  max-height: calc(100dvh - 32px);
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  padding: 0;
+  margin: auto;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 18px 68px rgb(25 36 28/0.19);
+  overflow: auto;
+}
+.sheet::backdrop {
+  background: rgb(24 34 26/0.43);
+}
+.sheet-header,
+.card-controls,
+.card-actions,
+.rate-search,
+.rates-table th a,
+.form-prices {
+  display: flex;
+  align-items: center;
+}
+.sheet-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  justify-content: space-between;
+  padding: 13px 21px;
+  background: var(--paper-subtle);
+  border-bottom: 1px solid var(--rule);
+}
+.sheet-header h2 {
+  font-size: 29px;
+}
+.icon-action {
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+}
+.icon-action:hover {
+  background: var(--paper-selected);
+}
+.sheet-body {
+  padding: 16px 21px 20px;
+}
+.sheet-intro,
+.method p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+.sheet-custom {
+  max-width: 510px;
+}
+.custom-form {
+  display: grid;
+  gap: 11px;
+  margin-top: 16px;
+}
+.custom-form label {
+  display: block;
+  min-width: 0;
+  font: 550 13px/1.4 var(--sans);
+}
+.custom-form :is(input, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  font: 14px/1.4 var(--sans);
+}
+.custom-form label small {
+  font-weight: 400;
+}
+.custom-form .button {
+  justify-self: start;
+}
+.form-prices {
+  gap: 12px;
+}
+.form-prices > * {
+  flex: 1;
+}
+.sheet-share {
+  max-width: 800px;
+  width: min(800px, calc(100% - 28px));
+}
+.card-controls,
+.card-actions {
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.card-preview {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16/9;
+  margin: 12px 0;
+  background: var(--paper-subtle);
+  border: 1px solid var(--rule);
+  font-size: 13px;
+}
+.card-preview img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.card-actions {
+  justify-content: flex-start;
+  gap: 15px;
+}
+.card-actions small {
+  margin-left: auto;
+  font: 10px var(--mono);
+  color: var(--ink-muted);
+}
+.sheet-body > .notice {
+  margin-top: 8px;
+}
+.rate-search {
+  gap: 7px;
+  border-bottom: 1px solid var(--rule-strong);
+  margin-top: 10px;
+}
+.rate-search input {
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 9px 0;
+}
+.rate-search input:focus-visible {
+  outline-offset: 0;
+}
+.rates-table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-top: 8px;
+}
+.rates-table :is(td, th) {
+  padding: 7px 5px;
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+  font: 11px var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.rates-table th:first-child {
+  text-align: left;
+}
+.rates-table th a {
+  gap: 5px;
+  font: 550 13px var(--sans);
+  text-decoration: none;
+}
+.rates-table a span {
+  overflow-wrap: anywhere;
+}
+.rates-table svg {
+  flex: none;
+}
+.method {
+  margin-top: 12px;
+}
+.method summary {
+  font-size: 13px;
+  font-weight: 550;
+}
+.method p {
+  margin-top: 6px;
+}
+@media (max-width: 700px) {
+  .sheet {
+    max-height: calc(100dvh - 20px);
+  }
+  .sheet-header {
+    padding: 8px 12px;
+  }
+  .sheet-header h2 {
+    font-size: 25px;
+  }
+  .icon-action {
+    width: 40px;
+    height: 40px;
+  }
+  .sheet-body {
+    padding: 12px;
+  }
+  .rates-table :is(td, th) {
+    padding: 6px 2px;
+    font-size: 10px;
+  }
+  .rates-table th a {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .rates-table th a .provider-mark {
+    width: 13px;
+  }
+  .segments button {
+    font-size: 11px;
+    min-height: 33px;
+    padding-inline: 6px;
+  }
+  .card-actions {
+    gap: 10px;
+  }
+  .sheet-share {
+    width: calc(100% - 16px);
+  }
+}

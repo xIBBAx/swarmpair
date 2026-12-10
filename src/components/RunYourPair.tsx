@@ -95,9 +95,9 @@ function StarterPrompt({
         ? 'Use ' + helper + ' for the full task.'
         : 'Use ' +
           main +
-          ' to plan and review. Give ' +
+          ' to plan and review. Give independent parts to parallel copies of ' +
           helper +
-          ' this role: ' +
+          '. Give each a fresh context and a distinct scope. Merge and check their results. Worker role: ' +
           pair.pairing.primaryRole;
   const checkpoints =
     mainShare === 0 || mainShare === 1
@@ -172,10 +172,12 @@ export function RunYourPair({
   pair,
   oversight,
   mainShare,
+  onPoll,
   guided = false,
   exampleGoal,
 }: {
   guided?: boolean;
+  onPoll: () => void;
   exampleGoal?: string;
   pair: EnrichedPairing | null;
   oversight: Oversight;
@@ -194,7 +196,11 @@ export function RunYourPair({
               <li key={t.repo}>
                 <div className="tool-line">
                   <h4>
-                    <a href={'https://github.com/' + t.repo} target="_blank" rel="noopener noreferrer">
+                    <a
+                      href={'https://github.com/' + t.repo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
                       {t.name} <ArrowUpRight size={14} strokeWidth={1.6} />
                     </a>
                   </h4>
@@ -225,7 +231,12 @@ export function RunYourPair({
           exampleGoal={exampleGoal}
         />
       )}
-      {guided && pair ? (
+      {pair && (
+        <Button className="text-action ask-poll" onClick={onPoll}>
+          Ask the community <ArrowUpRight size={14} />
+        </Button>
+      )}
+      {pair ? (
         <details className="walk-tools">
           <summary>
             Choose a tool to run the prompt <ChevronDown size={15} />

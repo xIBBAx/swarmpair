@@ -4,8 +4,12 @@ import { chapters, focusControl, type WalkthroughStep } from '../lib/walkthrough
 import '../styles/walkthrough.css';
 import { Brand } from './Header';
 import { OVERSIGHT, type Oversight } from '../data/workbench';
-import { calculateModelBreakdown, deltaLabel, formatUsd } from '../lib/economics';
-import type { EnrichedPairing, HandoffState, ModelSpec, WorkloadAssumptions } from '../types/swarmpair';
+import type {
+  EnrichedPairing,
+  HandoffState,
+  ModelSpec,
+  WorkloadAssumptions,
+} from '../types/swarmpair';
 import { Button } from './Controls';
 
 interface Props {
@@ -23,11 +27,11 @@ interface Props {
 function hint({ step, handoff, pair, main, assumptions, oversight }: Props) {
   switch (step) {
     case 'handoff':
-      if (!pair) return 'Go to Helper and show all tools to try a handoff with a pair.';
+      if (!pair) return 'Go to Specialty and show all helpers to try a handoff with a pair.';
       if (assumptions.orchestratorShare === 1)
-        return 'At your current split the main AI does all the work. Try a task, then change the split at Estimate.';
+        return 'At your current split the main AI does all the work. Try a task, then change the split at Setup.';
       if (assumptions.orchestratorShare === 0)
-        return 'At your current split the helper handles the task. Try an example or go to Estimate to share the work.';
+        return 'At your current split the helper handles the task. Try an example or go to Setup to share the work.';
       if (handoff?.phase === 'awaiting-human')
         return handoff.gate === 'plan'
           ? {
@@ -46,37 +50,22 @@ function hint({ step, handoff, pair, main, assumptions, oversight }: Props) {
         ? 'In Light touch, the helper starts when the plan is ready. You review the finished result.'
         : 'Follow a local example from the planner to the helper. The brass switch is your checkpoint.';
     case 'main':
-      return (
-        main.shortName +
-        ' alone is estimated at ' +
-        formatUsd(calculateModelBreakdown(main, assumptions).effectivePerM) +
-        ' per 750k English words. Select a planner to compare.'
-      );
+      return main.shortName + ' is selected. Search both tiers or try a small model as the lead.';
     case 'helper':
       return pair
-        ? 'Pick a helper by the job under its name. With ' +
-            pair.subAgent.shortName +
-            ', this pair is estimated at ' +
-            formatUsd(pair.economics.blendedCost) +
-            ' per 750k words.'
-        : 'Your tool filter has no matching helpers. Choose Show all tools to see the available roles.';
+        ? pair.subAgent.shortName +
+            ' · ' +
+            pair.fit.specialty +
+            '. Filter by job and open a receipt to see what someone actually ran.'
+        : 'These filters have no matching helpers. Choose Show all helpers to see the available roles.';
     case 'estimate':
-      if (!pair)
-        return 'Select a helper in the previous step to compare prices and choose when to review.';
-      if (pair.economics.delta.direction === 'neutral')
-        return (
-          'The pair and the main AI alone both cost ' +
-          formatUsd(pair.economics.soloCost) +
-          ' per 750k words at this split. Try the slider or change your checkpoints.'
-        );
-      return (
-        'Move the work split to compare costs. This estimate is ' +
-        deltaLabel(pair.economics.delta) +
-        ' than the main AI alone. Choose the checkpoints you want.'
-      );
+      return pair
+        ? OVERSIGHT[oversight].description +
+            ' Choose how involved to be. Open the cost comparison only if you need it.'
+        : 'Go back to Specialty and choose a helper to review your setup.';
     case 'run':
       if (!pair)
-        return 'Explore each tool’s approval settings here, or return to Helper to build a starter prompt.';
+        return 'Explore each tool’s approval settings here, or return to Specialty to build a starter prompt.';
       if (assumptions.orchestratorShare === 0 || assumptions.orchestratorShare === 1) {
         const model = assumptions.orchestratorShare === 1 ? main : pair.subAgent;
         return (
@@ -88,7 +77,7 @@ function hint({ step, handoff, pair, main, assumptions, oversight }: Props) {
       return (
         'Add a goal or use the example task. Your prompt includes both models and ' +
         OVERSIGHT[oversight].label +
-        ' review instructions. Copy it into your chosen tool.'
+        ' review instructions. Copy it into your tool or make a community poll.'
       );
   }
 }
@@ -116,7 +105,9 @@ export function Walkthrough(props: Props) {
     }
     const jump = document.activeElement?.closest('.walk-chapters');
     if (jump)
-      jump.querySelector<HTMLButtonElement>('[aria-current="step"]')?.focus({ preventScroll: true });
+      jump
+        .querySelector<HTMLButtonElement>('[aria-current="step"]')
+        ?.focus({ preventScroll: true });
     else title.current?.focus({ preventScroll: true });
     const page = target.closest('.workbench-page');
     if (page) page.scrollTop = 0;
@@ -156,7 +147,11 @@ export function Walkthrough(props: Props) {
     <>
       <header className="walk-head">
         <Brand onHome={props.onHome} />
-        <nav className="walk-chapters" aria-label="Walkthrough steps" style={{ '--step-index': index }}>
+        <nav
+          className="walk-chapters"
+          aria-label="Walkthrough steps"
+          style={{ '--step-index': index }}
+        >
           {chapters.map((item, i) => (
             <Button
               key={item.id}
@@ -204,7 +199,11 @@ export function Walkthrough(props: Props) {
         )}
         <Button className="button primary" onClick={() => (next ? onStep(next.id) : onEnd())}>
           {chapter.next}
-          {next ? <ArrowRight size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
+          {next ? (
+            <ArrowRight size={16} aria-hidden="true" />
+          ) : (
+            <Check size={16} aria-hidden="true" />
+          )}
         </Button>
       </div>
     </>

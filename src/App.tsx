@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { DEFAULT_ORCHESTRATOR_ID, MODEL_BY_ID } from './data/models';
-import { SEEDED_PAIRINGS } from './data/pairings';
+import { pairsFor, fitFor, forSpecialty, resolvePair, type Specialty } from './data/pairings';
 import { type Oversight } from './data/workbench';
 import { calculatePairingEconomics, DEFAULT_ASSUMPTIONS } from './lib/economics';
 import {
@@ -8,7 +8,7 @@ import {
   keys,
   readCustom,
   readReview,
-  readSaves,
+  readMarks,
   write,
   writeReview,
 } from './lib/localState';
@@ -22,16 +22,7 @@ import { HeroStage, type GuidedExample } from './components/HeroStage';
 import { OrchestratorTabs } from './components/OrchestratorTabs';
 import { HelperList, type SortMode } from './components/HelperList';
 import { PairEstimate } from './components/PairEstimate';
-import { CustomHelperModal } from './components/CustomHelperModal';
-import { RatesModal } from './components/RatesModal';
-import { ShareCardModal } from './components/ShareCardModal';
-import type {
-  ActiveSheet,
-  EnrichedPairing,
-  ModelSpec,
-  PairingEntry,
-  WorkloadAssumptions,
-} from './types/swarmpair';
+import type { ActiveSheet, EnrichedPairing, PairingEntry } from './types/swarmpair';
 
 export default function App({
   initialView,
@@ -46,18 +37,31 @@ export default function App({
   const [shared] = useState(() => readPairLink(location.search));
   const [mainId, setMain] = useState(shared?.pair.orchestratorId ?? DEFAULT_ORCHESTRATOR_ID);
   const [selection, select] = useState(
-    shared?.pair.id ?? SEEDED_PAIRINGS.find((entry) => entry.orchestratorId === mainId)!.id,
+    () => shared?.pair.id ?? pairsFor(MODEL_BY_ID[mainId]!)[0]!.id,
   );
   const [a, setWork] = useState(shared?.assumptions ?? DEFAULT_ASSUMPTIONS);
   const [remembered, setRemembered] = useState(() => readReview());
   const [oversight, setReview] = useState<Oversight>(
     () => shared?.oversight ?? remembered ?? 'balanced',
   );
-  const [saves, setSaves] = useState(() => readSaves());
+  const [votes, setVotes] = useState(() => readMarks(keys.votes));
+  const [oldSaves, setOldSaves] = useState(() => readMarks(keys.saves));
+  const [job, setJob] = useState<Specialty>(shared?.job ?? 'All Specialties');
   const [custom, setCustom] = useState(() => readCustom());
   const [harness, setHarness] = useState('All');
-  const [sort, setSort] = useState<SortMode>('editorial');
+  const [sort, setSort] = useState<SortMode>('fit');
   const [sheet, setSheet] = useState<ActiveSheet>({ kind: 'none' });
+  const [Sheets, setSheets] = useState<typeof import('./components/ModalSheets').ModalSheets>();
+  const [sheetError, setSheetError] = useState(false);
+  function openSheet(next: ActiveSheet) {
+    setSheet(next);
+    setSheetError(false);
+    if (!Sheets)
+      void import('./components/ModalSheets').then(
+        (module) => setSheets(() => module.ModalSheets),
+        () => setSheetError(true),
+      );
+  }
   const [tick, setTick] = useState(0);
   const [receipt, setReceipt] = useState(false);
   useEffect(() => {
@@ -68,7 +72,8 @@ export default function App({
   }, [tick]);
   useEffect(() => {
     const synchronize = (event: StorageEvent) => {
-      if (!event.key || event.key === keys.saves) setSaves(readSaves());
+      if (!event.key || event.key === keys.saves) setOldSaves(readMarks(keys.saves));
+      if (!event.key || event.key === keys.votes) setVotes(readMarks(keys.votes));
       if (!event.key || event.key === keys.custom || event.key === keys.previous)
         setCustom(readCustom());
       if (!event.key || event.key === keys.review) setRemembered(readReview());
@@ -77,38 +82,61 @@ export default function App({
     return () => window.removeEventListener('storage', synchronize);
   }, []);
   const main = MODEL_BY_ID[mainId]!;
-  const pairs = useMemo(() => {
+  const allPairs = useMemo(() => {
+    const entries = pairsFor(main);
+    if (shared?.pair.orchestratorId === main.id && !entries.some((e) => e.id === shared.pair.id))
+      entries.push(shared.pair);
+    for (const id of Object.keys(oldSaves)) {
+      if (!id.startsWith(main.id + '__') || entries.some((e) => e.id === id)) continue;
+      const saved = resolvePair(id);
+      if (saved) entries.push(saved);
+    }
     const list: EnrichedPairing[] = [];
-    for (const entry of [...SEEDED_PAIRINGS, ...custom]) {
-      if (entry.orchestratorId !== mainId || (harness !== 'All' && !entry.harnesses.includes(harness)))
-        continue;
+    for (const entry of [...entries, ...custom.filter((e) => e.orchestratorId === main.id)]) {
       const helper = entry.customSubAgent ?? MODEL_BY_ID[entry.subAgentId];
       if (!helper) continue;
       list.push({
         pairing: entry,
         orchestrator: main,
         subAgent: helper,
+        fit: fitFor(main, helper, entry),
         economics: calculatePairingEconomics(main, helper, a),
       });
     }
-    if (sort === 'speed')
-      list.sort((x, y) => (y.subAgent.avgTokPerSec ?? -1) - (x.subAgent.avgTokPerSec ?? -1));
-    if (sort === 'cost') list.sort((x, y) => x.economics.blendedCost - y.economics.blendedCost);
-    if (sort === 'saved')
-      list.sort((x, y) => Number(Boolean(saves[y.pairing.id])) - Number(Boolean(saves[x.pairing.id])));
     return list;
-  }, [main, mainId, custom, harness, sort, saves, a]);
+  }, [main, custom, shared, a, oldSaves]);
+  const pairs = useMemo(() => {
+    const list = allPairs
+      .filter(
+        (p) =>
+          (job === 'All Specialties' || p.fit.jobs.includes(job)) &&
+          (harness === 'All' || p.pairing.harnesses.includes(harness)),
+      )
+      .map((p) => forSpecialty(p, job));
+    if (sort === 'cost')
+      list.sort(
+        (x, y) => (x.economics?.blendedCost ?? Infinity) - (y.economics?.blendedCost ?? Infinity),
+      );
+    else if (sort === 'voted')
+      list.sort((x, y) => Number(!!votes[y.pairing.id]) - Number(!!votes[x.pairing.id]));
+    else {
+      const priority = (p: EnrichedPairing) =>
+        job !== 'All Specialties' && p.orchestrator.id === p.subAgent.id ? 3 : p.fit.rank;
+      list.sort((x, y) => priority(x) - priority(y));
+    }
+    return list;
+  }, [allPairs, job, harness, sort, votes]);
   const pair = pairs.find((p) => p.pairing.id === selection) ?? pairs[0] ?? null;
   function chooseReview(o: Oversight) {
     setReview(o);
     setRemembered(o);
     writeReview(o);
   }
-  function save(id: string) {
-    setSaves((prev) => {
-      const stored = readSaves(prev);
+  function vote(id: string) {
+    setVotes((prev) => {
+      const stored = readMarks(keys.votes, prev);
       const next = { ...stored, [id]: !stored[id] };
-      write(keys.saves, next);
+      write(keys.votes, next);
       return next;
     });
     setTick((n) => n + 1);
@@ -116,7 +144,8 @@ export default function App({
   function resetChoices() {
     clearLocalChoices();
     setCustom([]);
-    setSaves({});
+    setVotes({});
+    setOldSaves({});
     setRemembered(null);
     setReview('balanced');
   }
@@ -125,14 +154,16 @@ export default function App({
     setCustom(next);
     write(keys.custom, next);
     setHarness('All');
+    setJob('All Specialties');
     select(entry.id);
     setSheet({ kind: 'none' });
     requestAnimationFrame(() =>
       document.getElementById('estimate')?.scrollIntoView({ block: 'nearest' }),
     );
   }
-  const openExport = () => setSheet({ kind: 'share' });
-  const openRates = () => setSheet({ kind: 'rates' });
+  const openExport = () => openSheet({ kind: 'share' });
+  const openPoll = () => openSheet({ kind: 'share', mode: 'poll' });
+  const openRates = () => openSheet({ kind: 'rates' });
   function returnToWalkthrough(after: WalkthroughStep) {
     return (
       tour.step === after && (
@@ -170,7 +201,7 @@ export default function App({
         />
       )}
       <div className="workbench-page">
-        <Header onSheet={setSheet} canExport={!!pair} />
+        <Header onSheet={openSheet} canExport={!!pair} />
         <main>
           <HeroStage
             key={pair?.pairing.id ?? mainId}
@@ -187,24 +218,30 @@ export default function App({
           {returnToWalkthrough('handoff')}
           <div className="site-width workbench" id="workbench">
             <OrchestratorTabs
-              guided={tour.step === 'main'}
               selected={mainId}
               onSelect={(id) => {
                 setMain(id);
-                select(SEEDED_PAIRINGS.find((entry) => entry.orchestratorId === id)!.id);
+                select(pairsFor(MODEL_BY_ID[id]!)[0]!.id);
+                setJob('All Specialties');
+                setHarness('All');
               }}
-              assumptions={a}
             />
             {returnToWalkthrough('main')}
             <div className="work-grid">
               <HelperList
-                guided={tour.step === 'helper'}
+                main={main}
+                job={job}
+                onJob={(next) => {
+                  setJob(next);
+                  select('');
+                }}
+                saved={oldSaves}
                 pairs={pairs}
                 selected={pair?.pairing.id}
-                saves={saves}
+                votes={votes}
                 onSelect={select}
-                onSave={save}
-                onCustom={() => setSheet({ kind: 'custom-helper' })}
+                onVote={vote}
+                onCustom={() => openSheet({ kind: 'custom-helper' })}
                 oversight={oversight}
                 harness={harness}
                 onHarness={setHarness}
@@ -221,6 +258,7 @@ export default function App({
                 onExport={openExport}
                 onRates={openRates}
                 receipt={receipt}
+                job={job}
               />
               {returnToWalkthrough('estimate')}
             </div>
@@ -228,6 +266,7 @@ export default function App({
           <RunYourPair
             pair={pair}
             oversight={oversight}
+            onPoll={openPoll}
             mainShare={a.orchestratorShare}
             exampleGoal={tour.step === 'run' ? guidedHandoff?.goal : undefined}
             guided={tour.step === 'run'}
@@ -235,69 +274,34 @@ export default function App({
           {returnToWalkthrough('run')}
         </main>
         <QuietFooter
-          local={custom.length > 0 || Object.values(saves).some(Boolean) || remembered !== null}
+          local={
+            custom.length > 0 ||
+            Object.values(votes).some(Boolean) ||
+            Object.values(oldSaves).some(Boolean) ||
+            remembered !== null
+          }
           onReset={resetChoices}
           onRates={openRates}
         />
       </div>
-      <ModalSheets
-        sheet={sheet}
-        pair={pair}
-        main={main}
-        shortlist={pairs}
-        assumptions={a}
-        oversight={oversight}
-        onClose={() => setSheet({ kind: 'none' })}
-        onCreate={addCustom}
-        onReceipt={() => setTick((n) => n + 1)}
-      />
+      {sheetError && (
+        <p role="alert">
+          This panel could not load. <Button onClick={() => openSheet(sheet)}>Retry</Button>
+        </p>
+      )}
+      {Sheets && (
+        <Sheets
+          sheet={sheet}
+          pair={pair}
+          main={main}
+          shortlist={allPairs}
+          assumptions={a}
+          oversight={oversight}
+          onClose={() => setSheet({ kind: 'none' })}
+          onCreate={addCustom}
+          onReceipt={() => setTick((n) => n + 1)}
+        />
+      )}
     </div>
   );
-}
-
-interface SheetProps {
-  sheet: ActiveSheet;
-  pair: EnrichedPairing | null;
-  main: ModelSpec;
-  shortlist: EnrichedPairing[];
-  assumptions: WorkloadAssumptions;
-  oversight: Oversight;
-  onClose: () => void;
-  onCreate: (entry: PairingEntry) => void;
-  onReceipt: () => void;
-}
-function ModalSheets({
-  sheet,
-  pair,
-  main,
-  shortlist,
-  assumptions,
-  oversight,
-  onClose,
-  onCreate,
-  onReceipt,
-}: SheetProps) {
-  switch (sheet.kind) {
-    case 'none':
-      return null;
-    case 'custom-helper':
-      return <CustomHelperModal main={main} onCreate={onCreate} onClose={onClose} />;
-    case 'rates':
-      return <RatesModal assumptions={assumptions} onClose={onClose} />;
-    case 'share':
-      return pair ? (
-        <ShareCardModal
-          pair={pair}
-          shortlist={shortlist}
-          assumptions={assumptions}
-          oversight={oversight}
-          onClose={onClose}
-          onReceipt={onReceipt}
-        />
-      ) : null;
-    default: {
-      const exhaustive: never = sheet;
-      return exhaustive;
-    }
-  }
 }

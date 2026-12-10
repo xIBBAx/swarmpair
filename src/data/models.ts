@@ -1,403 +1,182 @@
-import type { HarnessId, ModelSpec } from '../types/swarmpair';
+import type { ModelSpec, ProviderName } from '../types/swarmpair';
 
-/**
- * December 9, 2026 reference catalog. Standard list prices are USD per million text tokens.
- */
-export const MODELS: ModelSpec[] = [
-  // =========================================================================
-  // MAIN AI MODELS (Flagship Planners / Deep Thinkers — displayed in tab order)
-  // =========================================================================
-  {
-    id: 'claude-opus-5.5',
-    name: 'Claude Opus 5.5',
-    shortName: 'Opus 5.5',
-    provider: 'Anthropic',
-    apiModelId: 'claude-opus-5-5',
-    openCodeProviderPrefix: 'anthropic',
-    capability: 'both',
-    contextWindow: '1M',
-    avgTokPerSec: 118,
-    recommendedEffort: 'Medium – High',
-    effortNote:
-      'Use Medium for everyday planning and High for tricky architecture or deep debugging. Always-on adaptive thinking handles routine judgment without needing Max.',
-    configEffortValue: 'high',
-    rates: {
-      inputPerM: 4.0,
-      cachedInputPerM: 0.2,
-      outputPerM: 20.0,
-    },
-  },
-  {
-    id: 'claude-fable-5.2',
-    name: 'Claude Fable 5.2',
-    shortName: 'Fable 5.2',
-    provider: 'Anthropic',
-    apiModelId: 'claude-fable-5-2',
-    openCodeProviderPrefix: 'anthropic',
-    capability: 'orchestrator',
-    contextWindow: '1M',
-    avgTokPerSec: 111,
-    recommendedEffort: 'Medium',
-    effortNote:
-      'Start at Medium for everyday plans—it already matches frontier quality at far lower wait times. Save High or Xhigh for your hardest multi-part blueprints.',
-    configEffortValue: 'medium',
-    rates: {
-      inputPerM: 8.0,
-      cachedInputPerM: 0.2,
-      outputPerM: 40.0,
-    },
-  },
-  {
-    id: 'gemini-4-neon',
-    name: 'Gemini 4 Neon',
-    shortName: 'Gemini 4 Neon',
-    provider: 'Google',
-    apiModelId: 'gemini-4-neon',
-    openCodeProviderPrefix: 'google',
-    capability: 'orchestrator',
-    contextWindow: '1M',
-    avgTokPerSec: 94,
-    recommendedEffort: 'High – Xhigh',
-    effortNote:
-      'Stays responsive even at High or Xhigh across huge 1M-token folders, making deep planning fast enough for everyday sessions.',
-    configEffortValue: 'high',
-    rates: {
-      inputPerM: 3.0,
-      cachedInputPerM: 0.15,
-      outputPerM: 15.0,
-    },
-  },
-  {
-    id: 'gpt-6.2-astra',
-    name: 'GPT-6.2 Astra',
-    shortName: 'GPT-6.2 Astra',
-    provider: 'OpenAI',
-    apiModelId: 'gpt-6.2-astra',
-    footnote: 'Uses the base text tier. Long-context requests can carry a premium.',
-    openCodeProviderPrefix: 'openai',
-    capability: 'orchestrator',
-    contextWindow: '1M',
-    avgTokPerSec: 38,
-    recommendedEffort: 'High',
-    effortNote:
-      'Run at High for clear blueprints and Xhigh for tough root-cause problems. Avoid Max on routine prompts since it adds long waits.',
-    configEffortValue: 'high',
-    rates: {
-      inputPerM: 8.0,
-      cachedInputPerM: 0.4,
-      outputPerM: 40.0,
-    },
-  },
-  {
-    id: 'gpt-6.2-sol',
-    name: 'GPT-6.2 Sol',
-    shortName: 'GPT-6.2 Sol',
-    provider: 'OpenAI',
-    apiModelId: 'gpt-6.2-sol',
-    footnote: 'Uses the base text tier. Long-context requests can carry a premium.',
-    openCodeProviderPrefix: 'openai',
-    capability: 'both',
-    contextWindow: '1.05M',
-    avgTokPerSec: 63,
-    recommendedEffort: 'Medium – High',
-    effortNote:
-      'Hits its quality-to-speed sweet spot at Medium to High. Pushing Sol to Max brings diminishing returns compared to stepping up to Astra.',
-    configEffortValue: 'medium',
-    rates: {
-      inputPerM: 2.0,
-      cachedInputPerM: 0.1,
-      outputPerM: 10.0,
-    },
-  },
-
-  // =========================================================================
-  // HELPER AI MODELS (Worldwide Fast Workers / Searchers / Draft & Fix Engines)
-  // =========================================================================
-  {
-    id: 'muse-ember-1.1',
-    name: 'Muse Ember 1.1',
-    shortName: 'Muse Ember 1.1',
-    provider: 'Meta',
-    apiModelId: 'muse-ember-1.1',
-    openCodeProviderPrefix: 'meta',
-    capability: 'subagent',
-    contextWindow: '1M',
-    avgTokPerSec: 342,
-    recommendedEffort: 'Max',
-    effortNote:
-      'At 342 tok/s and $0.07/$0.35 list rates, running Max effort costs pennies while unlocking its biggest jump in accuracy on scoped tasks.',
-    configEffortValue: 'max',
-    rates: {
-      inputPerM: 0.07,
-      cachedInputPerM: 0.002,
-      outputPerM: 0.35,
-    },
-    footnote: 'Estimate uses regular list prices. Meta’s free preview runs through December 15, 2026, at 11:59 p.m. Pacific.',
-  },
-  {
-    id: 'deepseek-v4.1-flash-1017',
-    name: 'DeepSeek V4.1 Flash 1017',
-    shortName: 'DeepSeek Flash 1017',
-    provider: 'DeepSeek',
-    apiModelId: 'deepseek-flash',
-    openCodeProviderPrefix: 'deepseek',
-    capability: 'subagent',
-    contextWindow: '1M',
-    avgTokPerSec: 217,
-    recommendedEffort: 'High (or Off for instant)',
-    effortNote:
-      'Supports a 1–100 thinking dial. Turn thinking Off for instant searching and cleanup, or run High–Max for tough repetitive fixes without straining budget.',
-    configEffortValue: 'high',
-    rates: {
-      inputPerM: 0.3,
-      cachedInputPerM: 0.006,
-      outputPerM: 1.2,
-    },
-    footnote: 'Peak pricing applies on weekdays from 01:00–04:00 and 06:00–10:00 UTC, except Chinese public holidays. Other hours use the off-peak tier.',
-    offPeakRates: {
-      inputPerM: 0.15,
-      cachedInputPerM: 0.003,
-      outputPerM: 0.6,
-    },
-  },
-  {
-    id: 'claude-haiku-5.5',
-    name: 'Claude Haiku 5.5',
-    shortName: 'Haiku 5.5',
-    provider: 'Anthropic',
-    apiModelId: 'claude-haiku-5-5',
-    openCodeProviderPrefix: 'anthropic',
-    capability: 'subagent',
-    contextWindow: '1M',
-    avgTokPerSec: 257,
-    recommendedEffort: 'Medium – High',
-    effortNote:
-      'Use Low for instant sorting and Medium–High for multi-step tool runs. Keep prompts under 100K tokens to stay on the $0.10/$0.50 base tier.',
-    configEffortValue: 'medium',
-    rates: {
-      inputPerM: 0.1,
-      cachedInputPerM: 0.01,
-      outputPerM: 0.5,
-    },
-    footnote: 'Base rates cover prompts up to 100,000 input tokens. Above that, input, cache reads and output cost five times as much.',
-  },
-  {
-    id: 'step-5',
-    name: 'Step 5',
-    shortName: 'Step 5',
-    provider: 'StepFun',
-    apiModelId: 'step-5',
-    openCodeProviderPrefix: 'stepfun-ai',
-    capability: 'subagent',
-    contextWindow: '1M',
-    avgTokPerSec: 118,
-    recommendedEffort: 'High',
-    effortNote:
-      'StepFun recommends High for everyday multi-file work and Xhigh for massive projects. Skip Max unless stuck, as wait times rise sharply.',
-    configEffortValue: 'high',
-    rates: {
-      inputPerM: 1.0,
-      cachedInputPerM: 0.1,
-      outputPerM: 2.7,
-    },
-  },
-  {
-    id: 'minimax-m4',
-    name: 'MiniMax-M4',
-    shortName: 'MiniMax-M4',
-    provider: 'MiniMax',
-    apiModelId: 'MiniMax-M4',
-    openCodeProviderPrefix: 'minimax',
-    capability: 'subagent',
-    contextWindow: '1M',
-    avgTokPerSec: 115,
-    recommendedEffort: 'High – Max',
-    effortNote:
-      'Highest reasoning power under $1/1M input. Run at High for everyday building and Max when handing off demanding technical work.',
-    configEffortValue: 'high',
-    rates: {
-      inputPerM: 0.8,
-      cachedInputPerM: 0.05,
-      outputPerM: 3.1,
-    },
-  },
-  {
-    id: 'glm-5.3-flash',
-    name: 'GLM 5.3 Flash',
-    shortName: 'GLM 5.3 Flash',
-    provider: 'Z.ai',
-    apiModelId: 'glm-5.3-flash',
-    openCodeProviderPrefix: 'zai',
-    capability: 'subagent',
-    contextWindow: '1M',
-    avgTokPerSec: 59,
-    recommendedEffort: 'Medium',
-    effortNote:
-      'Sweet spot is Medium effort for fast, predictable bulk work. Avoid Max on quick loops where response time stretches out.',
-    configEffortValue: 'medium',
-    rates: {
-      inputPerM: 0.15,
-      cachedInputPerM: 0.03,
-      outputPerM: 0.5,
-    },
-  },
-  {
-    id: 'minimax-m3.1-flash',
-    name: 'MiniMax-M3.1-Flash',
-    shortName: 'MiniMax M3.1 Flash',
-    provider: 'MiniMax',
-    apiModelId: 'MiniMax-M3.1-Flash',
-    openCodeProviderPrefix: 'minimax',
-    capability: 'subagent',
-    contextWindow: '1M',
-    avgTokPerSec: 135,
-    recommendedEffort: 'Medium',
-    effortNote:
-      'Keeps strong speed (135 tok/s) at Medium effort for high-volume drafts, extraction, and structured checklists.',
-    configEffortValue: 'medium',
-    rates: {
-      inputPerM: 0.15,
-      cachedInputPerM: 0.015,
-      outputPerM: 0.6,
-    },
-  },
-  {
-    id: 'mimo-v2.6-pro',
-    name: 'MiMo-V2.6-Pro',
-    shortName: 'MiMo-V2.6-Pro',
-    provider: 'Xiaomi',
-    apiModelId: 'mimo-v2.6-pro',
-    openCodeProviderPrefix: 'xiaomi',
-    capability: 'subagent',
-    contextWindow: '1M',
-    avgTokPerSec: 53,
-    recommendedEffort: 'Medium',
-    effortNote:
-      'Best at Medium effort on repeated-context sessions where its ultra-low $0.0036/1M cache reads slash long-session costs.',
-    configEffortValue: 'medium',
-    rates: {
-      inputPerM: 0.435,
-      cachedInputPerM: 0.0036,
-      outputPerM: 0.87,
-    },
-  },
-  {
-    id: 'qwen4-35b-a3b',
-    name: 'Qwen4 35B A3B',
-    shortName: 'Qwen4 35B A3B',
-    provider: 'Qwen',
-    apiModelId: 'qwen4-35b-a3b',
-    openCodeProviderPrefix: 'alibaba',
-    capability: 'subagent',
-    contextWindow: '984K',
-    avgTokPerSec: 180,
-    recommendedEffort: 'High',
-    effortNote:
-      'Tiny active size delivers 180 tok/s at $0.06/$0.36, so High effort stays snappy for fast scanning, translation, and bulk templates.',
-    configEffortValue: 'high',
-    rates: {
-      inputPerM: 0.06,
-      cachedInputPerM: 0.003,
-      outputPerM: 0.36,
-    },
-  },
-  {
-    id: 'claude-sonnet-5.5',
-    name: 'Claude Sonnet 5.5',
-    shortName: 'Sonnet 5.5',
-    provider: 'Anthropic',
-    apiModelId: 'claude-sonnet-5-5',
-    openCodeProviderPrefix: 'anthropic',
-    capability: 'subagent',
-    contextWindow: '1M',
-    avgTokPerSec: 140,
-    recommendedEffort: 'Medium',
-    effortNote:
-      'Run at Medium for clean, fast follow-through on clear plans. If a task demands Max on Sonnet, hand that step back to Opus or Fable.',
-    configEffortValue: 'medium',
-    rates: {
-      inputPerM: 2.0,
-      cachedInputPerM: 0.1,
-      outputPerM: 10.0,
-    },
-  },
-  {
-    id: 'gemini-4-hydrogen',
-    name: 'Gemini 4 Hydrogen',
-    shortName: 'Gemini 4 Hydrogen',
-    provider: 'Google',
-    apiModelId: 'gemini-4-hydrogen',
-    openCodeProviderPrefix: 'google',
-    capability: 'subagent',
-    contextWindow: '1M',
-    avgTokPerSec: 181,
-    recommendedEffort: 'Low – Medium',
-    effortNote:
-      'At Low effort it is one of the fastest high-accuracy models available; bump to Medium for complex multi-document edits.',
-    configEffortValue: 'medium',
-    rates: {
-      inputPerM: 1.5,
-      cachedInputPerM: 0.075,
-      outputPerM: 7.5,
-    },
-  },
-  {
-    id: 'gemini-3.8-flash',
-    name: 'Gemini 3.8 Flash',
-    shortName: 'Gemini 3.8 Flash',
-    provider: 'Google',
-    apiModelId: 'gemini-3.8-flash',
-    openCodeProviderPrefix: 'google',
-    capability: 'subagent',
-    contextWindow: '1M',
-    recommendedEffort: 'Low – Medium',
-    effortNote:
-      'Best at Low–Medium for fast reading, search sweeps, and quick visual tweaks while introductory pricing runs through Dec 31, 2026.',
-    configEffortValue: 'low',
-    rates: {
-      inputPerM: 0.75,
-      cachedInputPerM: 0.075,
-      outputPerM: 3.75,
-    },
-    footnote: 'Introductory input and output rates through December 31, 2026. Google lists $1.50 input and $7.50 output from January 1, 2027.',
-  },
-  {
-    id: 'gpt-6-luna',
-    name: 'GPT-6 Luna',
-    shortName: 'GPT-6 Luna',
-    provider: 'OpenAI',
-    apiModelId: 'gpt-6-luna',
-    openCodeProviderPrefix: 'openai',
-    capability: 'subagent',
-    contextWindow: '1M',
-    avgTokPerSec: 157,
-    recommendedEffort: 'Low',
-    effortNote:
-      'Fastest time-per-task on Artificial Analysis at Low effort (0.4 min). Best kept at Low for rapid OpenAI single-key cleanup; for harder reasoning, Muse Ember 1.1 or Haiku 5.5 pull ahead.',
-    configEffortValue: 'low',
-    rates: {
-      inputPerM: 0.1,
-      cachedInputPerM: 0.01,
-      outputPerM: 0.5,
-    },
-  },
+// Direct-provider standard text prices in USD per million. DeepSeek uses peak here.
+// Dates and conditions are linked in the rate sheet and model picker.
+type CoreRow = [
+  string,
+  string,
+  ProviderName,
+  string,
+  string,
+  string,
+  string,
+  number,
+  number,
+  number,
 ];
-
-export const MODEL_BY_ID: Record<string, ModelSpec> = Object.fromEntries(
-  MODELS.map((model) => [model.id, model]),
-);
-
-export const ORCHESTRATOR_MODELS: ModelSpec[] = MODELS.filter(
-  (model) => model.capability === 'orchestrator' || model.capability === 'both',
-);
-
-
-export const HARNESS_OPTIONS: HarnessId[] = [
-  'Claude Code',
-  'OpenCode',
-  'Codex CLI',
-  'Antigravity',
-  'Cline',
+// prettier-ignore
+const core: CoreRow[] = [
+  ["claude-opus-5.5", "Claude Opus 5.5", "Anthropic", "anthropic", "claude-opus-5-5", "Deep planner", "2026-09-22", 4, 0.2, 20],
+  ["claude-fable-5.2", "Claude Fable 5.2", "Anthropic", "anthropic", "claude-fable-5-2", "Deep reasoning", "2026-11-09", 8, 0.2, 40],
+  ["gemini-4-neon", "Gemini 4 Neon", "Google", "google", "gemini-4-neon", "Visual reasoning", "2026-11-18", 3, 0.15, 15],
+  ["gpt-6.2-astra", "GPT-6.2 Astra", "OpenAI", "openai", "gpt-6.2-astra", "Deep reasoning", "2026-11-17", 8, 0.4, 40],
+  ["gpt-6.2-sol", "GPT-6.2 Sol", "OpenAI", "openai", "gpt-6.2-sol", "General planner", "2026-11-17", 2, 0.1, 10],
+  ["deepseek-v4-pro", "DeepSeek V4 Pro 0813", "DeepSeek", "deepseek", "deepseek-v4-pro", "Deep reasoning", "2026-08-13", 1.32, 0.044, 3.96],
+  ["claude-haiku-5.5", "Claude Haiku 5.5", "Anthropic", "anthropic", "claude-haiku-5-5", "Quick scout", "2026-10-07", 0.1, 0.01, 0.5],
+  ["deepseek-v4.1-flash-1017", "DeepSeek V4.1 Flash 1017", "DeepSeek", "deepseek", "deepseek-flash", "Parallel builder", "2026-10-17", 0.3, 0.006, 1.2],
+  ["gemini-3.8-flash", "Gemini 3.8 Flash", "Google", "google", "gemini-3.8-flash", "Visual drafts", "2026-09-02", 0.75, 0.075, 3.75],
+  ["claude-sonnet-5.5", "Claude Sonnet 5.5", "Anthropic", "anthropic", "claude-sonnet-5-5", "Versatile builder", "2026-09-28", 2, 0.1, 10],
+  ["gpt-6.1-terra", "GPT-6.1 Terra", "OpenAI", "openai", "gpt-6.1-terra", "Versatile builder", "2026-10-26", 1, 0.05, 5],
+  ["local-qwen3.8-27b", "Qwen3.8-27B (local)", "Qwen", "lmstudio", "Qwen3.8-27B", "Local weights", "2026-08-14", 0, 0, 0],
+  ["claude-fable-5.1", "Claude Fable 5.1", "Anthropic", "anthropic", "claude-fable-5-1", "Deep reasoning", "2026-09-01", 10, 0.25, 50],
+  ["claude-opus-5", "Claude Opus 5", "Anthropic", "anthropic", "claude-opus-5", "Deep planner", "2026-07-24", 5, 0.5, 25],
+  ["gpt-6.1-sol", "GPT-6.1 Sol", "OpenAI", "openai", "gpt-6.1-sol", "General planner", "2026-09-29", 2, 0.1, 10],
+  ["gemini-4-carbon", "Gemini 4 Carbon", "Google", "google", "gemini-4-carbon", "Deep reasoning", "2026-11-10", 4, 0.2, 20],
+  ["claude-opus-4.6", "Claude Opus 4.6", "Anthropic", "anthropic", "claude-opus-4-6", "Parallel coding", "2026-02-04", 5, 0.5, 25],
+  ["gemini-4-hydrogen", "Gemini 4 Hydrogen", "Google", "google", "gemini-4-hydrogen", "Fast all-rounder", "2026-11-12", 1.5, 0.075, 7.5],
+  ["gemini-3.6-flash", "Gemini 3.6 Flash", "Google", "google", "gemini-3.6-flash", "Fast all-rounder", "2026-07-21", 0.75, 0.075, 3.75],
+  ["gpt-6-luna", "GPT-6 Luna", "OpenAI", "openai", "gpt-6-luna", "Lightweight worker", "2026-09-22", 0.1, 0.01, 0.5],
+  ["glm-5.3-flash", "GLM-5.3-Flash", "Z.ai", "zai", "glm-5.3-flash", "Fast all-rounder", "2026-08-26", 0.15, 0.03, 0.5],
+  ["glm-5.2", "GLM-5.2", "Z.ai", "zai", "glm-5.2", "Reasoning model", "2026-06-13", 1.4, 0.26, 4.4],
+  ["muse-ember-1.1", "Muse Ember 1.1", "Meta", "meta", "muse-ember-1.1", "Lightweight worker", "2026-12-08", 0.07, 0.002, 0.35],
+  ["step-5", "Step 5", "StepFun", "stepfun-ai", "step-5", "General reasoner", "2026-12-01", 1, 0.1, 2.7],
+  ["minimax-m4", "MiniMax-M4", "MiniMax", "minimax", "MiniMax-M4", "General reasoner", "2026-12-03", 0.8, 0.05, 3.1],
+  ["minimax-m3.1-flash", "MiniMax-M3.1-Flash", "MiniMax", "minimax", "MiniMax-M3.1-Flash", "Lightweight worker", "2026-10-19", 0.15, 0.015, 0.6],
+  ["mimo-v2.6-pro", "MiMo-V2.6-Pro", "Xiaomi", "xiaomi", "mimo-v2.6-pro", "General reasoner", "2026-09-22", 0.435, 0.0036, 0.87],
+  ["qwen4-35b-a3b", "Qwen4 35B-A3B", "Qwen", "alibaba", "qwen4-35b-a3b", "Hosted weights", "2026-12-04", 0.06, 0.003, 0.36],
+  ["local-qwen3.6-35b-a3b", "Qwen3.6-35B-A3B (local)", "Qwen", "lmstudio", "Qwen3.6-35B-A3B", "Local weights", "2026-04-17", 0, 0, 0],
+  ["local-qwen4-35b-a3b", "Qwen4-35B-A3B (local)", "Qwen", "lmstudio", "Qwen4-35B-A3B", "Local weights", "2026-12-04", 0, 0, 0],
 ];
+const flagships = new Set([
+  'claude-opus-5.5',
+  'claude-fable-5.2',
+  'gemini-4-neon',
+  'gpt-6.2-astra',
+  'gpt-6.2-sol',
+  'deepseek-v4-pro',
+  'claude-fable-5.1',
+  'claude-opus-5',
+  'gpt-6.1-sol',
+  'gemini-4-carbon',
+  'claude-opus-4.6',
+]);
 
+const notes: Record<string, string> = {
+  'claude-haiku-5.5': 'Base price for prompts up to 100k input tokens.',
+  'gemini-3.8-flash': 'Introductory standard text rates through December 31, 2026.',
+  'deepseek-flash':
+    'Peak rates on weekdays from 01:00–04:00 and 06:00–10:00 UTC, excluding Chinese public holidays.',
+};
+const prices = (inputPerM: number, cachedInputPerM: number, outputPerM: number) => ({
+  inputPerM,
+  cachedInputPerM,
+  outputPerM,
+});
+export const MODELS: ModelSpec[] = core.map(
+  ([id, name, provider, prefix, api, trait, released, read, cached, write]) => {
+    const local = prefix === 'lmstudio';
+    return {
+      id,
+      name,
+      provider,
+      tier: flagships.has(id) ? 'flagship' : 'small',
+      trait,
+      released,
+      shortName: name
+        .replace(/^Claude /, '')
+        .replace(/ 1017$/, '')
+        .replace(/ \(local\)$/, ''),
+      local,
+      apiModelId: api,
+      openCodeProviderPrefix: prefix,
+      source: local ? 'https://huggingface.co/Qwen/' + api : undefined,
+      footnote: local
+        ? 'Self-hosted weights have no per-token API charge. Hardware and electricity are separate.'
+        : (notes[api] ?? (provider === 'DeepSeek' ? notes['deepseek-flash'] : undefined)),
+      rates: prices(read, cached, write),
+      offPeakRates: provider === 'DeepSeek' ? prices(read / 2, cached / 2, write / 2) : undefined,
+    };
+  },
+);
+export const MODEL_BY_ID: Record<string, ModelSpec> = Object.assign(
+  Object.create(null),
+  Object.fromEntries(MODELS.map((m) => [m.id, m])),
+);
 export const DEFAULT_ORCHESTRATOR_ID = 'claude-opus-5.5';
+
+let pending: Promise<ModelSpec[]> | undefined;
+export function loadDirectory() {
+  return (pending ??= import('./directory.json')
+    .then(({ default: rows }) => {
+      for (const row of rows) {
+        const [api, name, released, tier, read, cached, write] = row as [
+          string,
+          string,
+          string,
+          number,
+          number,
+          number,
+          number,
+        ];
+        const id = 'or/' + api;
+        if (MODEL_BY_ID[id]) continue;
+        const model: ModelSpec = {
+          id,
+          name,
+          shortName: name,
+          provider: 'Custom',
+          publisher: api.split('/')[0],
+          openCodeProviderPrefix: 'openrouter',
+          apiModelId: api,
+          trait: tier === 1 ? 'General planner' : 'Tool calling',
+          tier: (['small', 'flagship', 'search'] as const)[tier] ?? 'search',
+          released,
+          source: 'https://openrouter.ai/' + api,
+          rates: prices(read, cached, write),
+          footnote:
+            'OpenRouter route price. Input uses the ordinary rate where a cache discount is unpublished.',
+        };
+        MODEL_BY_ID[id] = model;
+      }
+      return Object.values(MODEL_BY_ID);
+    })
+    .catch((error) => {
+      pending = undefined;
+      throw error;
+    }));
+}
+
+// User-entered models have no verified release, rates or routing configuration.
+export function unlistedModel(name: string) {
+  const clean = name.trim().slice(0, 80);
+  if (!clean || /[\u0000-\u001f]/u.test(clean)) return null;
+  const id = 'unlisted/' + encodeURIComponent(clean).replaceAll('_', '%5F');
+  return (MODEL_BY_ID[id] ??= {
+    id,
+    name: clean,
+    shortName: clean,
+    provider: 'Custom',
+    publisher: 'Your model',
+    tier: 'search',
+    trait: 'Unlisted model',
+    rates: null,
+    openCodeProviderPrefix: 'YOUR_PROVIDER_ID',
+    apiModelId: 'YOUR_MODEL_ID',
+  });
+}
+
+export const speedSource = 'https://zerotwo.ai/llm-speed-benchmark';
+// ZeroTwo, Dec 8, 2026. Median seconds to first token, not time to finish a task.
+export const firstTokenSeconds: Readonly<Record<string, number>> = {
+  'gpt-6-luna': 0.8,
+  'deepseek-v4.1-flash-1017': 0.88,
+  'claude-haiku-5.5': 1.02,
+  'claude-sonnet-5.5': 1.06,
+  'gpt-6.2-sol': 1.08,
+  'deepseek-v4-pro': 1.13,
+  'gpt-6.1-terra': 1.37,
+  'claude-opus-5.5': 1.55,
+  'gpt-6.2-astra': 1.69,
+  'gemini-3.8-flash': 1.88,
+  'gemini-4-hydrogen': 5.25,
+};

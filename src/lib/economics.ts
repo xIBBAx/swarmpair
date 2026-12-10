@@ -1,6 +1,5 @@
 import type {
   CostDelta,
-  SpeedLabel,
   DeepSeekTier,
   ModelCostBreakdown,
   ModelSpec,
@@ -37,7 +36,7 @@ export const DEFAULT_ASSUMPTIONS: WorkloadAssumptions = {
 export function resolveModelRates(
   model: ModelSpec,
   deepseekTier: DeepSeekTier,
-): { rates: PricingRates; usedOffPeak: boolean } {
+): { rates: PricingRates | null; usedOffPeak: boolean } {
   if (deepseekTier === 'off-peak' && model.offPeakRates) {
     return { rates: model.offPeakRates, usedOffPeak: true };
   }
@@ -51,7 +50,7 @@ export function resolveModelRates(
 export function calculateModelBreakdown(
   model: ModelSpec,
   assumptions: WorkloadAssumptions,
-): ModelCostBreakdown {
+): ModelCostBreakdown | null {
   const profile = WORKLOAD_PROFILES[assumptions.profile];
   const rIn = profile.inputShare;
   const rOut = profile.outputShare;
@@ -59,6 +58,7 @@ export function calculateModelBreakdown(
 
   const { rates, usedOffPeak } = resolveModelRates(model, assumptions.deepseekTier);
 
+  if (!rates) return null;
   const uncachedInputPerM = rIn * (1 - c) * rates.inputPerM;
   const cachedInputPerM = rIn * c * rates.cachedInputPerM;
   const outputPerM = rOut * rates.outputPerM;
@@ -81,13 +81,14 @@ export function calculatePairingEconomics(
   orchestrator: ModelSpec,
   subAgent: ModelSpec,
   assumptions: WorkloadAssumptions,
-): PairingEconomics {
+): PairingEconomics | null {
   const wO = Math.min(1, Math.max(0, assumptions.orchestratorShare));
   const wS = 1 - wO;
 
   const orchestratorBreakdown = calculateModelBreakdown(orchestrator, assumptions);
   const subAgentBreakdown = calculateModelBreakdown(subAgent, assumptions);
 
+  if (!orchestratorBreakdown || !subAgentBreakdown) return null;
   const soloCost = orchestratorBreakdown.effectivePerM;
   const orchestratorContribution = wO * orchestratorBreakdown.effectivePerM;
   const subAgentContribution = wS * subAgentBreakdown.effectivePerM;
@@ -132,19 +133,6 @@ export function deltaLabel(delta: CostDelta) {
     }
   }
 }
-export function describeSpeed(rate?: number): SpeedLabel {
-  if (rate == null) return 'Unlisted';
-  if (rate >= 240) return 'Instant';
-  if (rate >= 160) return 'Very fast';
-  if (rate >= 100) return 'Fast';
-  return 'Steady';
-}
-export function describeThinking(effort?: string) {
-  if (!effort || /unlisted|unknown/i.test(effort)) return 'Unlisted';
-  if (/max|high/i.test(effort)) return 'Deep thinking';
-  if (/low|off|minimal/i.test(effort)) return 'Quick';
-  return 'Balanced';
-}
 export function formatUsd(value: number) {
   return '$' + value.toFixed(value > 0 && value < 0.1 ? 3 : 2);
 }
@@ -169,96 +157,82 @@ export function formatRateExact(rate: number): string {
   );
 }
 
-/**
- * Generates syntactically valid starter configs for OpenCode and Claude Code
- * matching the selected Main AI, Helper AI, and recommended thinking effort levels.
- */
 export function buildPairingConfigs(
-  orchestrator: ModelSpec,
-  subAgent: ModelSpec,
-  primaryRole: string,
-  oversight: Oversight = 'balanced',
+  main: ModelSpec,
+  helper: ModelSpec,
+  role: string,
+  oversight: Oversight,
 ): PairingConfigs {
-  const orchRef = `${orchestrator.openCodeProviderPrefix}/${orchestrator.apiModelId}`;
-  const subRef = `${subAgent.openCodeProviderPrefix}/${subAgent.apiModelId}`;
-  const workerSlug = subAgent.id.replace(/[^a-z0-9-]/gi, '-').toLowerCase();
-  const planEffort = orchestrator.configEffortValue ?? 'medium';
-  const workerEffort = subAgent.configEffortValue ?? 'medium';
-
-  const openCodeObject = {
-    $schema: 'https://opencode.ai/config.json',
-    model: orchRef,
-    default_agent: 'planner',
-    agents: {
-      planner: {
-        mode: 'primary',
-        model: orchRef,
-        system: `Plan the task, delegate the agreed steps to @worker, and return the result for a human review. ${OVERSIGHT[oversight].description} Suggested planning effort: ${planEffort}.`,
-        permissions: [
-          { action: 'edit', resource: '*', effect: 'deny' },
-          { action: 'shell', resource: '*', effect: 'ask' },
-          { action: 'subagent', resource: '*', effect: 'deny' },
-          {
-            action: 'subagent',
-            resource: 'worker',
-            effect: oversight === 'light-touch' ? 'allow' : 'ask',
-          },
-        ],
-        description: `Architecture, diff review, and task decomposition (${orchestrator.name} · ${orchestrator.recommendedEffort} effort)`,
-      },
-      worker: {
-        mode: 'subagent',
-        model: subRef,
-        system: `Complete the assigned task and report checks and remaining uncertainties. Suggested effort: ${workerEffort}.`,
-        description: `${primaryRole} (${subAgent.name} · ${subAgent.recommendedEffort} effort)`,
-        permissions: [
-          { action: 'subagent', resource: '*', effect: 'deny' },
-          ...(oversight === 'hands-on'
-            ? [
-                { action: 'edit', resource: '*', effect: 'ask' },
-                { action: 'shell', resource: '*', effect: 'ask' },
-              ]
-            : []),
-        ],
-        steps: 24,
+  const ref = (m: ModelSpec) => m.openCodeProviderPrefix + '/' + m.apiModelId;
+  const locals = [main, helper].filter((m) => m.local);
+  const planner =
+    'Delegate independent parts to parallel worker sessions. Give each a distinct scope and merge their findings. ' +
+    OVERSIGHT[oversight].instruction;
+  const worker =
+    'Own one assigned scope. Return findings, changes and checks to the planner. ' + role;
+  const openCodeJson = JSON.stringify(
+    {
+      $schema: 'https://opencode.ai/config.json',
+      model: ref(main),
+      default_agent: 'planner',
+      ...(locals.length
+        ? {
+            providers: {
+              lmstudio: {
+                name: 'LM Studio',
+                package: '@opencode/ai/providers/openai-compatible',
+                settings: { baseURL: 'http://127.0.0.1:1234/v1' },
+                models: Object.fromEntries(locals.map((m) => [m.apiModelId, { name: m.name }])),
+              },
+            },
+          }
+        : {}),
+      agents: {
+        planner: {
+          mode: 'primary',
+          model: ref(main),
+          system: planner,
+          permissions: [
+            { action: 'edit', resource: '*', effect: 'deny' },
+            { action: 'shell', resource: '*', effect: 'ask' },
+            { action: 'subagent', resource: '*', effect: 'deny' },
+            {
+              action: 'subagent',
+              resource: 'worker',
+              effect: oversight === 'hands-on' ? 'ask' : 'allow',
+            },
+          ],
+        },
+        worker: {
+          mode: 'subagent',
+          model: ref(helper),
+          description: role,
+          system: worker,
+          permissions: [
+            { action: 'subagent', resource: '*', effect: 'deny' },
+            ...(oversight === 'hands-on'
+              ? [
+                  { action: 'edit', resource: '*', effect: 'ask' },
+                  { action: 'shell', resource: '*', effect: 'ask' },
+                ]
+              : []),
+          ],
+        },
       },
     },
-  };
-
-  const openCodeJson = JSON.stringify(openCodeObject, null, 2);
-
-  const isNativeAnthropicSubAgent = subAgent.provider === 'Anthropic';
-  const claudeCodeModelValue = isNativeAnthropicSubAgent
-    ? subAgent.apiModelId
-    : 'YOUR_ROUTER_WORKER_MODEL_ID';
-
-  const routingComment = isNativeAnthropicSubAgent
-    ? `# Native Anthropic worker for ${orchestrator.name} sessions (recommended effort: ${subAgent.recommendedEffort})`
-    : `# Cross-provider worker (${subAgent.provider}): requires an Anthropic-compatible router/proxy (e.g., LiteLLM or OpenRouter) configured via ANTHROPIC_BASE_URL`;
-
-  const claudeCodeAgentMd = `---
-name: ${workerSlug}-worker
-description: ${JSON.stringify(primaryRole.replace(/[.!?]+$/, '') + '. Accept scoped work from ' + orchestrator.name + '.')}
-model: ${claudeCodeModelValue}
-effort: ${workerEffort}
-tools: Read, Edit, Write, Glob, Grep, Bash
----
-
-${routingComment}
-
-You are the scoped execution worker under ${orchestrator.name} (${orchestrator.recommendedEffort} effort).
-Recommended worker thinking effort: ${subAgent.recommendedEffort}.
-
-Human review: ${OVERSIGHT[oversight].description}
-
-Operating rules:
-1. Follow explicit file paths, interface contracts, and check targets handed down by ${orchestrator.shortName}.
-2. Keep edits narrowly scoped; escalate architectural decisions back to ${orchestrator.shortName}.
-3. Run the smallest targeted check before returning a concise diff summary.
-`;
-
-  return {
-    openCodeJson,
-    claudeCodeAgentMd,
-  };
+    null,
+    2,
+  );
+  const claudeCodeAgentMd = [
+    '---',
+    'name: worker',
+    'description: ' + JSON.stringify(role),
+    'model: ' + helper.apiModelId,
+    '---',
+    '',
+    worker,
+    '',
+    OVERSIGHT[oversight].instruction,
+  ].join('\n');
+  return { openCodeJson, claudeCodeAgentMd };
 }

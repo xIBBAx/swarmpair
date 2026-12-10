@@ -25,7 +25,7 @@ export function QuietFooter({
           onClick={() => {
             if (
               window.confirm(
-                'Clear your saved pairs, custom helpers, and checkpoint preference in this browser?',
+                'Clear your local votes, saved pairs, custom helpers, and checkpoint preference in this browser?',
               )
             )
               onReset();

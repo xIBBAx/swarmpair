@@ -1,591 +1,392 @@
-import type { PairingEntry } from '../types/swarmpair';
-import { MODEL_BY_ID } from './models';
+import type { EnrichedPairing, ModelSpec, PairingEntry } from '../types/swarmpair';
+import type { ReceiptId } from './community';
+import { MODEL_BY_ID, unlistedModel } from './models';
 
-interface SeedPairingInput {
-  orchestratorId: string;
-  subAgentId: string;
-  primaryRole: string;
-  harnesses: string[];
-  underratedSkills: [string, string, string];
-  overratedSkills: [string, string, string];
-  recommendedHelperEffort?: string;
-  effortGuidance?: string;
+export const specialties = [
+  'All Specialties',
+  'Research & Search',
+  'Bulk Edits & Tests',
+  'Fast UI & Drafting',
+  'Cleanup & Scans',
+  'Local / Private',
+] as const;
+export type Specialty = (typeof specialties)[number];
+const [, research, edits, ui, cleanup, local] = specialties;
+type Signal = 'Community Favorite' | 'Specialist Pick' | 'Same-Model Swarm' | 'Community Vote Open';
+export interface SwarmFit {
+  signal: Signal;
+  specialty: string;
+  jobs: readonly Specialty[];
+  scope: string;
+  why: string;
+  best: string;
+  caution: string;
+  receipts: readonly ReceiptId[];
+  rank: number;
+}
+interface Role {
+  jobs: Specialty[];
+  action: string;
+  caution: string;
+  sources: ReceiptId[];
+}
+const haiku = 'claude-haiku-5.5',
+  sonnet = 'claude-sonnet-5.5',
+  opus = 'claude-opus-5.5';
+const flash = 'deepseek-v4.1-flash-1017',
+  terra = 'gpt-6.1-terra',
+  qwen = 'local-qwen4-35b-a3b';
+const roles: Record<string, Role> = {
+  'gemini-4-hydrogen': {
+    jobs: [edits, research],
+    action: 'Give each worker a bounded change or a verification pass after planning.',
+    caution: 'Check which model inherits the review pass in your Antigravity version.',
+    sources: ['neon', 'routing'],
+  },
+  'gpt-6-luna': {
+    jobs: [research, edits],
+    action: 'Send separate searches or small implementation jobs to workers with explicit briefs.',
+    caution: 'Check that each worker followed its brief, particularly on ambiguous changes.',
+    sources: ['codex', 'luna'],
+  },
+  'gpt-6.2-sol': {
+    jobs: [edits],
+    action: 'Delegate implementation or a separate code review and collect the changes.',
+    caution: 'A large fan-out can use a session allowance quickly.',
+    sources: ['astra', 'codex'],
+  },
+  'gpt-6.2-astra': {
+    jobs: [edits],
+    action: 'Request a second opinion when a design decision blocks several fixes.',
+    caution: 'Give the reviewer the disputed decision and enough evidence to check it.',
+    sources: ['codex'],
+  },
+  [haiku]: {
+    jobs: [research, cleanup],
+    action: 'Scout separate folders and bring the main model a short list of relevant files.',
+    caution: 'Give each scout a file range and ask for paths to support its findings.',
+    sources: ['explore', 'roles', 'scout'],
+  },
+  [sonnet]: {
+    jobs: [edits, research],
+    action: 'Hand each worker a bounded change and its own tests.',
+    caution: 'Two workers editing the same file can undo each other’s work.',
+    sources: ['config', 'roles', 'tasks'],
+  },
+  [flash]: {
+    jobs: [edits, cleanup],
+    action: 'Split an approved plan into independent edits that can be checked together.',
+    caution: 'Run the combined tests after the edits are merged.',
+    sources: ['builder', 'config', 'test'],
+  },
+  'gemini-3.8-flash': {
+    jobs: [ui],
+    action: 'Draft several versions of a screen or a page, then choose one to refine.',
+    caution: 'Compare the drafts on an actual screen and check keyboard interaction.',
+    sources: ['ui'],
+  },
+  [qwen]: {
+    jobs: [local, cleanup],
+    action: 'Keep file-by-file scans on your machine and return short findings.',
+    caution: 'Workers share memory. A hosted main still receives any findings you send back.',
+    sources: ['four', 'llama', 'localTools'],
+  },
+  'local-qwen3.6-35b-a3b': {
+    jobs: [local, research],
+    action: 'Split a local search across the inference slots your machine can sustain.',
+    caution: 'Each active context needs memory. Check the loaded model ID in LM Studio.',
+    sources: ['slots', 'llama'],
+  },
+  'local-qwen3.8-27b': {
+    jobs: [local, cleanup],
+    action: 'Give each local worker its own batch of documents.',
+    caution: 'Available context and throughput depend on your hardware and active slots.',
+    sources: ['qwen', 'batching'],
+  },
+  [terra]: {
+    jobs: [research, edits],
+    action: 'Investigate a change, then hand back the files and tests to review.',
+    caution: 'Reserve a final integration pass for the main model.',
+    sources: ['config'],
+  },
+  'glm-5.2': {
+    jobs: [edits],
+    action: 'Ask a second model to check a proposed fix before merging it.',
+    caution:
+      'The published advisor used the earlier V4 Flash. Version-specific results may differ.',
+    sources: ['advisor', 'hn', 'bridge'],
+  },
+  [opus]: {
+    jobs: [edits],
+    action: 'Send a difficult change to a separate worker and review its tests.',
+    caution: 'Use a narrowly scoped brief so the worker can return a checkable result.',
+    sources: ['config'],
+  },
+  'gemini-4-neon': {
+    jobs: [ui],
+    action: 'Give a visual brief to a separate drafting session.',
+    caution: 'Compare candidate layouts against your actual design requirements.',
+    sources: ['design'],
+  },
+};
+type Report = [string, ReceiptId[]];
+const exact: Record<string, Record<string, Report>> = {
+  [opus]: {
+    [haiku]: [
+      'Developers keep Opus on the plan and let Haiku scout files or handle independent pieces.',
+      ['map', 'explore', 'tasks', 'overhead'],
+    ],
+    [sonnet]: [
+      'A published workflow keeps Opus on review and sends investigation and routine implementation to Sonnet.',
+      ['config', 'roles'],
+    ],
+  },
+  'claude-fable-5.2': {
+    [sonnet]: [
+      'A published Fable setup sends investigation and smaller implementation jobs to Sonnet.',
+      ['config'],
+    ],
+    [opus]: [
+      'This Fable setup sends the harder implementation work to Opus before Fable reviews it.',
+      ['config'],
+    ],
+  },
+  'gpt-6.2-sol': {
+    [terra]: [
+      'Sol users delegate investigation and implementation to Terra. A second setup gives Terra the UI checks.',
+      ['config', 'codex'],
+    ],
+    'gpt-6-luna': [
+      'Two Sol workflows use Luna for independent exploration or implementation.',
+      ['codex', 'luna'],
+    ],
+    'gpt-6.2-astra': [
+      'A Sol user called Astra for difficult design decisions and verified the call in their session logs.',
+      ['codex'],
+    ],
+  },
+  'gpt-6.1-sol': {
+    'gpt-6-luna': [
+      'A developer uses Sol 6.1 to orchestrate Luna workers for coding projects.',
+      ['luna'],
+    ],
+  },
+  'gpt-6.2-astra': {
+    'gpt-6.2-sol': [
+      'One developer used Astra to direct about twelve Sol workers. The report describes usage rather than a quality comparison.',
+      ['astra'],
+    ],
+  },
+  'gemini-4-neon': {
+    'gemini-4-hydrogen': [
+      'Two developers report Neon planning and Hydrogen executing. Review workers can inherit Hydrogen after handoff.',
+      ['routing', 'neon', 'hydrogen'],
+    ],
+    [flash]: [
+      'A published OpenCode bridge assigns Neon the plan and DeepSeek Flash the implementation.',
+      ['mixed'],
+    ],
+    'gpt-6.2-sol': [
+      'The same bridge assigns Sol a separate review of the executor’s work.',
+      ['mixed'],
+    ],
+  },
+  'gemini-4-carbon': {
+    'gemini-4-hydrogen': [
+      'An Antigravity user traced Hydrogen execution and verification in Carbon orchestrator mode.',
+      ['routing'],
+    ],
+  },
+  [terra]: {
+    [haiku]: [
+      'A published setup puts Terra in charge and sends its review pass to Haiku.',
+      ['config'],
+    ],
+  },
+  [flash]: {
+    [qwen]: [
+      'One developer ran up to four local Qwen workers under a hosted DeepSeek Flash main.',
+      ['four'],
+    ],
+  },
+};
+const common = [haiku, flash, 'gemini-3.8-flash', qwen, sonnet, 'glm-5.2', 'muse-ember-1.1'];
+const confirmedClones: Record<string, ReceiptId[]> = {
+  [flash]: ['config', 'contexts'],
+  'local-qwen3.6-35b-a3b': ['slots'],
+  'local-qwen3.8-27b': ['qwen', 'batching'],
+  'claude-opus-4.6': ['compiler'],
+};
+
+export function swarmStrategy(main: ModelSpec) {
+  if (main.local)
+    return 'Start with two independent scans in fresh contexts. Add workers as memory allows. For private files, keep the main and its helpers on-device.';
+  if (main.id === flash)
+    return 'Use Flash copies for independent edits in fresh contexts. For background scans, one developer paired this main with four local Qwen workers.';
+  if (main.id === terra)
+    return 'Use Terra copies for separate tasks in fresh contexts. For a second opinion, a published setup sends the review to Haiku 5.5.';
+  if (main.released && main.released >= '2026-11-10')
+    return 'Start with a small trial in fresh contexts. Reports for this exact same-model swarm are still limited.';
+  return 'Try 3–5 copies for independent tasks. Each gets fresh context and the same model’s style. Choose a specialist for a different skill or a second opinion.';
 }
 
-function createSeededPairing(input: SeedPairingInput): PairingEntry {
-  const orchestrator = MODEL_BY_ID[input.orchestratorId];
-  const subAgent = MODEL_BY_ID[input.subAgentId];
-
-  if (!orchestrator || !subAgent) {
-    throw new Error(
-      `Invalid seeded pairing reference: ${input.orchestratorId} + ${input.subAgentId}`,
-    );
+export function fitFor(main: ModelSpec, helper: ModelSpec, entry?: PairingEntry): SwarmFit {
+  const role = roles[helper.id],
+    report = exact[main.id]?.[helper.id];
+  if (main.id === helper.id) {
+    const observed = confirmedClones[main.id];
+    return {
+      signal:
+        !main.rates || (!observed && main.released && main.released >= '2026-11-10')
+          ? 'Community Vote Open'
+          : 'Same-Model Swarm',
+      specialty: 'Same-model parallel swarm',
+      jobs: main.local ? [local, cleanup, research] : [research, edits, ui, cleanup],
+      scope: observed
+        ? 'Documented same-model setup'
+        : 'Parallel strategy · exact model unconfirmed',
+      why: 'Give each copy one independent task and a fresh conversation. The main model combines the results.',
+      best: 'Independent files, sources or drafts that can be checked together.',
+      caution:
+        'Copies share the model’s blind spots. Repeated instructions add tokens and simultaneous runs depend on available slots.',
+      receipts: [
+        ...(observed ?? []),
+        'scope',
+        ...(main.local ? ['llama' as const] : ['sessions' as const]),
+      ],
+      rank: 0,
+    };
   }
-
+  const favorite =
+    (main.id === opus && helper.id === haiku) ||
+    (main.id === 'gemini-4-neon' && helper.id === 'gemini-4-hydrogen') ||
+    (main.id === 'gpt-6.2-sol' && helper.id === terra);
+  if (role) {
+    const review = main.id === terra && helper.id === haiku;
+    const jobs = review
+      ? [edits]
+      : main.id === 'gpt-6.2-sol' && helper.id === terra
+        ? [research, edits, ui]
+        : role.jobs;
+    return {
+      signal: favorite ? 'Community Favorite' : 'Specialist Pick',
+      specialty: review ? 'Independent review' : jobs[0]!,
+      jobs,
+      scope: favorite
+        ? 'Multiple sources report this exact pairing'
+        : report
+          ? 'Reported with this main model'
+          : 'Helper role reported · exact pair unconfirmed',
+      why: report?.[0] ?? role.action,
+      best: review ? 'A separate check of an implementation.' : role.action,
+      caution: role.caution,
+      receipts: report?.[1] ?? role.sources,
+      rank: favorite ? 0 : report ? 1 : 2,
+    };
+  }
   return {
-    id: input.orchestratorId + '__' + input.subAgentId,
-    orchestratorId: input.orchestratorId,
-    subAgentId: input.subAgentId,
-    primaryRole: input.primaryRole,
-    harnesses: input.harnesses,
-    strengths: input.underratedSkills,
-    cautions: input.overratedSkills,
-    recommendedHelperEffort: input.recommendedHelperEffort,
-    effortGuidance: input.effortGuidance,
+    signal: 'Community Vote Open',
+    specialty: helper.isCustom ? 'Your assigned role' : 'Open for reports',
+    jobs: [],
+    scope: 'No verified report for this pairing',
+    why:
+      helper.isCustom && entry
+        ? entry.primaryRole
+        : 'Have you run these together? Share the job, the setup and what happened.',
+    best: entry?.strengths[0] ?? 'Try a short, checkable task before assigning a batch.',
+    caution: entry?.cautions[0] ?? 'This pairing has no verified community result in the guide.',
+    receipts: [],
+    rank: 3,
   };
 }
 
-// =========================================================================
-// Shared Universal Plain-English Profiles (Grounded in Dec 2026 Reality)
-// =========================================================================
-
-const MUSE_EMBER_SKILLS = {
-  underrated: [
-    'Applies one clear instruction across a batch of files',
-    'Keeps rows consistent when editing large tables',
-    'Can reuse the same source for several passes',
-  ] as [string, string, string],
-  overrated: [
-    'Give it sources for any facts it needs to cite',
-    'Check one sample before sending a whole batch',
-    'Double-check the price when introductory offers end',
-  ] as [string, string, string],
+// A secondary job can have a different brief and a different receipt from the
+// helper's default role. The prompt, setup and export all use the selected brief.
+const secondaryJobs: Record<string, Partial<Record<Specialty, [string, ReceiptId]>>> = {
+  [haiku]: {
+    [cleanup]: ['Apply one naming or formatting rule to each batch, then check a sample.', 'roles'],
+  },
+  [sonnet]: {
+    [research]: ['Investigate a folder and return the files that explain the behavior.', 'config'],
+  },
+  [flash]: {
+    [cleanup]: ['Give each worker a separate batch of small, checkable fixes.', 'builder'],
+  },
+  [qwen]: {
+    [cleanup]: ['Run independent file scans locally and send back short findings.', 'four'],
+  },
+  [terra]: {
+    [edits]: ['Implement a bounded change and return its tests to the coordinator.', 'config'],
+    [ui]: ['Check the interface against the brief and report visual differences.', 'codex'],
+  },
+  'gpt-6-luna': {
+    [edits]: ['Implement a clearly described change while the main model reviews it.', 'luna'],
+  },
 };
+export function forSpecialty(pair: EnrichedPairing, job: Specialty): EnrichedPairing {
+  if (job === 'All Specialties' || pair.fit.specialty === job) return pair;
+  const secondary = secondaryJobs[pair.subAgent.id]?.[job];
+  const clone = pair.orchestrator.id === pair.subAgent.id;
+  const task = (!clone && secondary?.[0]) || pair.fit.best;
+  const sources =
+    !clone && secondary ? [...new Set([...pair.fit.receipts, secondary[1]])] : pair.fit.receipts;
+  return {
+    ...pair,
+    pairing: { ...pair.pairing, primaryRole: task },
+    fit: {
+      ...pair.fit,
+      specialty: job,
+      best: task,
+      why: clone ? pair.fit.why : task,
+      receipts: sources,
+    },
+  };
+}
 
-const DEEPSEEK_1017_SKILLS = {
-  underrated: [
-    'Applies the same correction to many files',
-    'Works quickly through small formatting changes',
-    'Keeps a long checklist inexpensive to run',
-  ] as [string, string, string],
-  overrated: [
-    'Name the files and spell out what to change',
-    'High effort can add a long explanation to a small edit',
-    'Step in if it repeats an unsuccessful fix',
-  ] as [string, string, string],
-};
-
-const HAIKU_55_SKILLS = {
-  underrated: [
-    'Quickly looks up facts in files you supply',
-    'Sorts requests into clearly named groups',
-    'Follows familiar instructions across Claude tools',
-  ] as [string, string, string],
-  overrated: [
-    'Very long conversations can move into a higher price tier',
-    'Hand difficult judgment calls back to the planner',
-    'Check the cost before using it for a large batch',
-  ] as [string, string, string],
-};
-
-const STEP_5_SKILLS = {
-  underrated: [
-    'Follows one brief across several related changes',
-    'Keeps everyday project edits affordable',
-    'Checks off a detailed plan one step at a time',
-  ] as [string, string, string],
-  overrated: [
-    'Repeated retries on a big job can add up',
-    'Its highest thinking setting adds waiting time',
-    'A short lookup can take longer than you expect',
-  ] as [string, string, string],
-};
-
-const MINIMAX_M4_SKILLS = {
-  underrated: [
-    'Works through steps that depend on each other',
-    'Carries several requirements through the same edit',
-    'Can finish a detailed brief without frequent prompts',
-  ] as [string, string, string],
-  overrated: [
-    'Small lookups can take time',
-    'Check the price before sending thousands of simple edits',
-    'Give it direction when the goal is still open',
-  ] as [string, string, string],
-};
-
-const GLM_53_FLASH_SKILLS = {
-  underrated: [
-    'Turns a pile of notes into consistent first drafts',
-    'Keeps a steady style across batches',
-    'Makes routine summaries inexpensive to repeat',
-  ] as [string, string, string],
-  overrated: [
-    'The highest effort setting takes longer',
-    'Review unusual cases and sensitive wording',
-    'Break difficult decisions into smaller steps',
-  ] as [string, string, string],
-};
-
-const MINIMAX_M31_FLASH_SKILLS = {
-  underrated: [
-    'Turns notes into tidy checklists quickly',
-    'Keeps clearly described jobs inexpensive',
-    'Produces usable first drafts from short briefs',
-  ] as [string, string, string],
-  overrated: [
-    'Spell out how changes across files fit together',
-    'Check subtle mistakes in the source material',
-    'Send open-ended decisions back to the planner',
-  ] as [string, string, string],
-};
-
-const MIMO_V26_PRO_SKILLS = {
-  underrated: [
-    'Keeps repeat reads of the same material inexpensive',
-    'Reuses the background for follow-up questions',
-    'Works well on reviews that can run in the background',
-  ] as [string, string, string],
-  overrated: [
-    'Text arrives slowly during a live conversation',
-    'Allow extra time for interactive edits',
-    'Explain the result you want before a long pass',
-  ] as [string, string, string],
-};
-
-const QWEN4_35B_SKILLS = {
-  underrated: [
-    'Tags and sorts many records using the same rules',
-    'Can fill out the same template in several languages',
-    'Its downloadable weights allow private hosting',
-  ] as [string, string, string],
-  overrated: [
-    'Set out the steps for jobs with several parts',
-    'Review important original writing yourself',
-    'Resolve contradictory instructions first',
-  ] as [string, string, string],
-};
-
-const SONNET_55_SKILLS = {
-  underrated: [
-    'Keeps a style guide consistent across documents',
-    'Handles edits that touch several related files',
-    'Reuses the brief from an existing Claude project',
-  ] as [string, string, string],
-  overrated: [
-    'Repetitive edits can still cost quite a bit',
-    'Keep small assignments narrow',
-    'Review extra polish beyond the original request',
-  ] as [string, string, string],
-};
-
-const OPUS_55_AS_HELPER_SKILLS = {
-  underrated: [
-    'Handles demanding steps from a Fable plan',
-    'Works from the same brief inside Claude',
-    'Carries complicated changes through to review',
-  ] as [string, string, string],
-  overrated: [
-    'Simple edits still use a relatively expensive model',
-    'Give quick lookups to a lighter helper',
-    'Frequent retries can erase part of the savings',
-  ] as [string, string, string],
-};
-
-const HYDROGEN_SKILLS = {
-  underrated: [
-    'Reads a large folder against one shared brief',
-    'Carries a detailed plan across related documents',
-    'Handles short follow-up edits at low effort',
-  ] as [string, string, string],
-  overrated: [
-    'Repeated attempts can add up',
-    'Ask for a short answer on one-line edits',
-    'Check that surrounding sections stayed intact',
-  ] as [string, string, string],
-};
-
-const GEMINI_38_FLASH_SKILLS = {
-  underrated: [
-    'Finds requested details in long documents and images',
-    'Turns around small layout adjustments quickly',
-    'Summarizes groups of related notes',
-  ] as [string, string, string],
-  overrated: [
-    'Review conclusions that need judgment',
-    'Give large rewrites a checklist',
-    'Check current pricing after the introductory offer',
-  ] as [string, string, string],
-};
-
-const GPT6_SOL_AS_HELPER_SKILLS = {
-  underrated: [
-    'Carries demanding parts of an Astra plan through to review',
-    'Follows instructions across several tools',
-    'Completes a multi-step task from a clear brief',
-  ] as [string, string, string],
-  overrated: [
-    'A smaller helper can handle basic sorting',
-    'Allow extra time between revisions',
-    'Several attempts can make a large batch expensive',
-  ] as [string, string, string],
-};
-
-const GPT6_LUNA_SKILLS = {
-  underrated: [
-    'Quickly sorts short items into named groups',
-    'Works with an existing OpenAI account',
-    'Turns small inputs into summaries and checklists',
-  ] as [string, string, string],
-  overrated: [
-    'Give difficult decisions to the main AI',
-    'Split a large project into smaller jobs',
-    'Supply missing background before sending messy files',
-  ] as [string, string, string],
-};
-
-const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
-  // =========================================================================
-  // 1. Claude Opus 5.5 (Default — 6 Worldwide Helpers)
-  // =========================================================================
-  {
-    orchestratorId: 'claude-opus-5.5',
-    subAgentId: 'muse-ember-1.1',
-    primaryRole: 'Apply your approved edits across a batch of documents or code files.',
-    harnesses: ['OpenCode', 'Cline', 'Antigravity'],
-    underratedSkills: MUSE_EMBER_SKILLS.underrated,
-    overratedSkills: MUSE_EMBER_SKILLS.overrated,
-    recommendedHelperEffort: 'Max',
-    effortGuidance:
-      'Keep Opus 5.5 on Medium–High for the plan and run Muse Ember 1.1 at Max effort—check the first edited file before applying the rest of the batch.',
-  },
-  {
-    orchestratorId: 'claude-opus-5.5',
-    subAgentId: 'claude-haiku-5.5',
-    primaryRole: 'Look up definitions and organize the answers in a table.',
-    harnesses: ['Claude Code', 'OpenCode'],
-    underratedSkills: HAIKU_55_SKILLS.underrated,
-    overratedSkills: HAIKU_55_SKILLS.overrated,
-    recommendedHelperEffort: 'Medium – High',
-    effortGuidance:
-      'Run Opus 5.5 at Medium–High and Haiku 5.5 at Medium (or High for multi-step tools). Keep Haiku prompts under 100K tokens so pricing stays on the $0.10/$0.50 base tier.',
-  },
-  {
-    orchestratorId: 'claude-opus-5.5',
-    subAgentId: 'deepseek-v4.1-flash-1017',
-    primaryRole: 'Work through the same checklist across drafts or project files.',
-    harnesses: ['OpenCode', 'Cline', 'Claude Code'],
-    underratedSkills: DEEPSEEK_1017_SKILLS.underrated,
-    overratedSkills: DEEPSEEK_1017_SKILLS.overrated,
-    recommendedHelperEffort: 'High (or Off)',
-    effortGuidance:
-      'Let Opus 5.5 plan at High effort, then run DeepSeek V4.1 Flash 1017 at High–Max for tough fix loops—or dial thinking Off for instant bulk formatting.',
-  },
-  {
-    orchestratorId: 'claude-opus-5.5',
-    subAgentId: 'glm-5.3-flash',
-    primaryRole: 'Turn source notes into first drafts and summaries.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: GLM_53_FLASH_SKILLS.underrated,
-    overratedSkills: GLM_53_FLASH_SKILLS.overrated,
-    recommendedHelperEffort: 'Medium',
-    effortGuidance:
-      'Pair Opus 5.5 at Medium–High with GLM 5.3 Flash at Medium effort so routine drafting stays steady without Max-effort slowdowns.',
-  },
-  {
-    orchestratorId: 'claude-opus-5.5',
-    subAgentId: 'step-5',
-    primaryRole: 'Carry one agreed change through several related files.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: STEP_5_SKILLS.underrated,
-    overratedSkills: STEP_5_SKILLS.overrated,
-    recommendedHelperEffort: 'High',
-    effortGuidance:
-      'Use Opus 5.5 at Medium–High for architecture, then run Step 5 at High (or Xhigh for massive multi-file tasks) while avoiding Max.',
-  },
-  {
-    orchestratorId: 'claude-opus-5.5',
-    subAgentId: 'claude-sonnet-5.5',
-    primaryRole: 'Apply a style guide consistently across a document set.',
-    harnesses: ['Claude Code', 'OpenCode'],
-    underratedSkills: SONNET_55_SKILLS.underrated,
-    overratedSkills: SONNET_55_SKILLS.overrated,
-    recommendedHelperEffort: 'Medium',
-    effortGuidance:
-      'Keep Opus 5.5 at High for blueprints and Sonnet 5.5 at Medium for clean execution. If Sonnet needs Max to finish a step, hand that piece back to Opus.',
-  },
-
-  // =========================================================================
-  // 2. Claude Fable 5.2 (#1 Intelligence — 6 Worldwide Helpers)
-  // =========================================================================
-  {
-    orchestratorId: 'claude-fable-5.2',
-    subAgentId: 'muse-ember-1.1',
-    primaryRole: 'Work through the individual edits in a larger plan.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: MUSE_EMBER_SKILLS.underrated,
-    overratedSkills: MUSE_EMBER_SKILLS.overrated,
-    recommendedHelperEffort: 'Max',
-    effortGuidance:
-      'Run Fable 5.2 at Medium for the master plan, then let Muse Ember 1.1 run at Max effort to execute well-scoped steps at roughly 80% lower cost.',
-  },
-  {
-    orchestratorId: 'claude-fable-5.2',
-    subAgentId: 'claude-haiku-5.5',
-    primaryRole: 'Sort incoming requests and send each to the right place.',
-    harnesses: ['Claude Code', 'OpenCode'],
-    underratedSkills: HAIKU_55_SKILLS.underrated,
-    overratedSkills: HAIKU_55_SKILLS.overrated,
-    recommendedHelperEffort: 'Medium – High',
-    effortGuidance:
-      'Use Fable 5.2 at Medium for planning and Haiku 5.5 at Medium–High for crisp sub-100K lookups and fast tool steps inside Claude Code.',
-  },
-  {
-    orchestratorId: 'claude-fable-5.2',
-    subAgentId: 'deepseek-v4.1-flash-1017',
-    primaryRole: 'Repeat an approved change across files and examples.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: DEEPSEEK_1017_SKILLS.underrated,
-    overratedSkills: DEEPSEEK_1017_SKILLS.overrated,
-    recommendedHelperEffort: 'High – Max',
-    effortGuidance:
-      'Fable 5.2 at Medium writes exact blueprints; DeepSeek V4.1 Flash 1017 at High–Max grinds through repetitive fixes for a tiny fraction of Fable token cost.',
-  },
-  {
-    orchestratorId: 'claude-fable-5.2',
-    subAgentId: 'minimax-m4',
-    primaryRole: 'Carry out a step that depends on several earlier decisions.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: MINIMAX_M4_SKILLS.underrated,
-    overratedSkills: MINIMAX_M4_SKILLS.overrated,
-    recommendedHelperEffort: 'High',
-    effortGuidance:
-      'Pair Fable 5.2 (Medium) with MiniMax-M4 (High) when sub-tasks are too demanding for tiny Flash models but still need major savings.',
-  },
-  {
-    orchestratorId: 'claude-fable-5.2',
-    subAgentId: 'step-5',
-    primaryRole: 'Follow a checklist across a long project brief.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: STEP_5_SKILLS.underrated,
-    overratedSkills: STEP_5_SKILLS.overrated,
-    recommendedHelperEffort: 'High – Xhigh',
-    effortGuidance:
-      'Use Fable 5.2 at Medium for key decisions and Step 5 at High–Xhigh to carry out wide multi-file updates consistently.',
-  },
-  {
-    orchestratorId: 'claude-fable-5.2',
-    subAgentId: 'claude-opus-5.5',
-    primaryRole: 'Take on the trickiest piece of a plan that Fable has outlined.',
-    harnesses: ['Claude Code', 'OpenCode'],
-    underratedSkills: OPUS_55_AS_HELPER_SKILLS.underrated,
-    overratedSkills: OPUS_55_AS_HELPER_SKILLS.overrated,
-    recommendedHelperEffort: 'Medium',
-    effortGuidance:
-      'Reserve Fable 5.2 (Medium–High) strictly for hard blueprints and reviews while Opus 5.5 (Medium) handles day-to-day building at half the rate.',
-  },
-
-  // =========================================================================
-  // 3. Gemini 4 Neon (#1 Coding Agent Index — 6 Worldwide Helpers)
-  // =========================================================================
-  {
-    orchestratorId: 'gemini-4-neon',
-    subAgentId: 'muse-ember-1.1',
-    primaryRole: 'Revise drafts using a list of review comments.',
-    harnesses: ['OpenCode', 'Antigravity', 'Cline'],
-    underratedSkills: MUSE_EMBER_SKILLS.underrated,
-    overratedSkills: MUSE_EMBER_SKILLS.overrated,
-    recommendedHelperEffort: 'Max',
-    effortGuidance:
-      'Let Gemini 4 Neon plan at High–Xhigh across large folders, then hand bounded steps to Muse Ember 1.1 at Max effort for bounded edits.',
-  },
-  {
-    orchestratorId: 'gemini-4-neon',
-    subAgentId: 'qwen4-35b-a3b',
-    primaryRole: 'Label records and fill out a shared template.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: QWEN4_35B_SKILLS.underrated,
-    overratedSkills: QWEN4_35B_SKILLS.overrated,
-    recommendedHelperEffort: 'High',
-    effortGuidance:
-      'Pair Gemini 4 Neon (High) with Qwen4 35B A3B (High) to breeze through translations, sorting, and repetitive templates at $0.06 input rates.',
-  },
-  {
-    orchestratorId: 'gemini-4-neon',
-    subAgentId: 'deepseek-v4.1-flash-1017',
-    primaryRole: 'Draft fixes for a list of similar problems.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: DEEPSEEK_1017_SKILLS.underrated,
-    overratedSkills: DEEPSEEK_1017_SKILLS.overrated,
-    recommendedHelperEffort: 'High (or Off)',
-    effortGuidance:
-      'Use Gemini 4 Neon at High–Xhigh to pinpoint exact targets, then run DeepSeek V4.1 Flash 1017 at High for bulk edits or Off for instant sweeps.',
-  },
-  {
-    orchestratorId: 'gemini-4-neon',
-    subAgentId: 'minimax-m3.1-flash',
-    primaryRole: 'Convert notes into checklists and structured drafts.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: MINIMAX_M31_FLASH_SKILLS.underrated,
-    overratedSkills: MINIMAX_M31_FLASH_SKILLS.overrated,
-    recommendedHelperEffort: 'Medium',
-    effortGuidance:
-      'Run Gemini 4 Neon at High for specs and MiniMax-M3.1-Flash at Medium for quick, tidy execution on repetitive checklists.',
-  },
-  {
-    orchestratorId: 'gemini-4-neon',
-    subAgentId: 'gemini-3.8-flash',
-    primaryRole: 'Scan text and images for details you want to look up.',
-    harnesses: ['Antigravity', 'OpenCode', 'Cline'],
-    underratedSkills: GEMINI_38_FLASH_SKILLS.underrated,
-    overratedSkills: GEMINI_38_FLASH_SKILLS.overrated,
-    recommendedHelperEffort: 'Low – Medium',
-    effortGuidance:
-      'Keep Gemini 4 Neon on High–Xhigh for planning and Gemini 3.8 Flash on Low–Medium for fast search sweeps while promo pricing runs through Dec 31.',
-  },
-  {
-    orchestratorId: 'gemini-4-neon',
-    subAgentId: 'gemini-4-hydrogen',
-    primaryRole: 'Carry a plan through a set of long Google documents.',
-    harnesses: ['Antigravity', 'OpenCode', 'Cline'],
-    underratedSkills: HYDROGEN_SKILLS.underrated,
-    overratedSkills: HYDROGEN_SKILLS.overrated,
-    recommendedHelperEffort: 'Low – Medium',
-    effortGuidance:
-      'Keep everything on one Google key: Neon plans at High–Xhigh while Hydrogen executes at Low for instant speed or Medium for multi-file edits.',
-  },
-
-  // =========================================================================
-  // 4. GPT-6.2 Astra (Deep Reasoning — 6 Worldwide Helpers)
-  // =========================================================================
-  {
-    orchestratorId: 'gpt-6.2-astra',
-    subAgentId: 'muse-ember-1.1',
-    primaryRole: 'Edit the parts that meet the checklist you agreed with Astra.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: MUSE_EMBER_SKILLS.underrated,
-    overratedSkills: MUSE_EMBER_SKILLS.overrated,
-    recommendedHelperEffort: 'Max',
-    effortGuidance:
-      'Astra at High–Xhigh nails the tough spec; Muse Ember 1.1 at Max executes clean parts roughly 5× cheaper and almost 9× faster.',
-  },
-  {
-    orchestratorId: 'gpt-6.2-astra',
-    subAgentId: 'deepseek-v4.1-flash-1017',
-    primaryRole: 'Draft repeated fixes and examples to check each one.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: DEEPSEEK_1017_SKILLS.underrated,
-    overratedSkills: DEEPSEEK_1017_SKILLS.overrated,
-    recommendedHelperEffort: 'High – Max',
-    effortGuidance:
-      'Let Astra reason through hard design at High effort, then offload high-volume test and fix loops to DeepSeek V4.1 Flash 1017 at High–Max.',
-  },
-  {
-    orchestratorId: 'gpt-6.2-astra',
-    subAgentId: 'mimo-v2.6-pro',
-    primaryRole: 'Answer follow-up questions using the same background files.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: MIMO_V26_PRO_SKILLS.underrated,
-    overratedSkills: MIMO_V26_PRO_SKILLS.overrated,
-    recommendedHelperEffort: 'Medium',
-    effortGuidance:
-      'Pair Astra (High) with MiMo-V2.6-Pro (Medium) for long background sessions where $0.0036 cached reads keep total spend tiny.',
-  },
-  {
-    orchestratorId: 'gpt-6.2-astra',
-    subAgentId: 'minimax-m4',
-    primaryRole: 'Carry several requirements through one set of changes.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: MINIMAX_M4_SKILLS.underrated,
-    overratedSkills: MINIMAX_M4_SKILLS.overrated,
-    recommendedHelperEffort: 'High',
-    effortGuidance:
-      'Use Astra (High) for tricky root-cause plans and MiniMax-M4 (High) to carry out demanding builds at a fraction of Astra pricing.',
-  },
-  {
-    orchestratorId: 'gpt-6.2-astra',
-    subAgentId: 'step-5',
-    primaryRole: 'Check each file against a brief and report what changed.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: STEP_5_SKILLS.underrated,
-    overratedSkills: STEP_5_SKILLS.overrated,
-    recommendedHelperEffort: 'High – Xhigh',
-    effortGuidance:
-      'Run Astra at High for architecture and Step 5 at High (or Xhigh for large folders) for steady, accurate multi-file delivery.',
-  },
-  {
-    orchestratorId: 'gpt-6.2-astra',
-    subAgentId: 'gpt-6.2-sol',
-    primaryRole: 'Build the difficult part of a project from an approved plan.',
-    harnesses: ['Codex CLI', 'OpenCode'],
-    underratedSkills: GPT6_SOL_AS_HELPER_SKILLS.underrated,
-    overratedSkills: GPT6_SOL_AS_HELPER_SKILLS.overrated,
-    recommendedHelperEffort: 'Medium – High',
-    effortGuidance:
-      'Run Astra at High–Xhigh strictly for hard specs and let Sol execute at Medium–High inside Codex CLI at 75% lower model rate.',
-  },
-
-  // =========================================================================
-  // 5. GPT-6.2 Sol (Ultra-Efficient Flagship — 6 Worldwide Helpers)
-  // =========================================================================
-  {
-    orchestratorId: 'gpt-6.2-sol',
-    subAgentId: 'muse-ember-1.1',
-    primaryRole: 'Apply repeated edits to a batch of long documents.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: MUSE_EMBER_SKILLS.underrated,
-    overratedSkills: MUSE_EMBER_SKILLS.overrated,
-    recommendedHelperEffort: 'Max',
-    effortGuidance:
-      'Pair Sol at Medium–High with Muse Ember 1.1 at Max effort for 342 tok/s speed and much sharper reasoning than older budget helpers.',
-  },
-  {
-    orchestratorId: 'gpt-6.2-sol',
-    subAgentId: 'qwen4-35b-a3b',
-    primaryRole: 'Format a large set of records against one template.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: QWEN4_35B_SKILLS.underrated,
-    overratedSkills: QWEN4_35B_SKILLS.overrated,
-    recommendedHelperEffort: 'High',
-    effortGuidance:
-      'Run Sol at Medium for planning and Qwen4 35B A3B at High for rapid translations, file sorting, and bulk formatting.',
-  },
-  {
-    orchestratorId: 'gpt-6.2-sol',
-    subAgentId: 'gpt-6-luna',
-    primaryRole: 'Sort and tidy short entries using one OpenAI account.',
-    harnesses: ['Codex CLI', 'OpenCode'],
-    underratedSkills: GPT6_LUNA_SKILLS.underrated,
-    overratedSkills: GPT6_LUNA_SKILLS.overrated,
-    recommendedHelperEffort: 'Low',
-    effortGuidance:
-      'Keep Luna strictly on Low effort (fastest task turnaround on Artificial Analysis) for quick single-key cleanup; switch to Ember 1.1 or Flash 1017 for harder work.',
-  },
-  {
-    orchestratorId: 'gpt-6.2-sol',
-    subAgentId: 'glm-5.3-flash',
-    primaryRole: 'Turn outlines into first drafts you can review.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: GLM_53_FLASH_SKILLS.underrated,
-    overratedSkills: GLM_53_FLASH_SKILLS.overrated,
-    recommendedHelperEffort: 'Medium',
-    effortGuidance:
-      'Use Sol at Medium–High for direction and GLM 5.3 Flash at Medium for predictable, low-cost bulk drafting.',
-  },
-  {
-    orchestratorId: 'gpt-6.2-sol',
-    subAgentId: 'deepseek-v4.1-flash-1017',
-    primaryRole: 'Apply a checklist to repetitive fixes.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: DEEPSEEK_1017_SKILLS.underrated,
-    overratedSkills: DEEPSEEK_1017_SKILLS.overrated,
-    recommendedHelperEffort: 'High (or Off)',
-    effortGuidance:
-      'Sol plans at Medium–High; DeepSeek V4.1 Flash 1017 handles repetitive fix loops at High effort or instant cleanup with thinking Off.',
-  },
-  {
-    orchestratorId: 'gpt-6.2-sol',
-    subAgentId: 'mimo-v2.6-pro',
-    primaryRole: 'Read a shared set of documents for several rounds of review.',
-    harnesses: ['OpenCode', 'Cline'],
-    underratedSkills: MIMO_V26_PRO_SKILLS.underrated,
-    overratedSkills: MIMO_V26_PRO_SKILLS.overrated,
-    recommendedHelperEffort: 'Medium',
-    effortGuidance:
-      'Pair Sol (Medium) with MiMo-V2.6-Pro (Medium) when your helper repeatedly rereads the same large documents or folders.',
-  },
-];
-
-export const SEEDED_PAIRINGS: PairingEntry[] = RAW_SEEDED_PAIRINGS.map(
-  createSeededPairing,
-);
+export function makePair(main: ModelSpec, helper: ModelSpec): PairingEntry {
+  const fit = fitFor(main, helper);
+  return {
+    id: main.id + '__' + helper.id,
+    orchestratorId: main.id,
+    subAgentId: helper.id,
+    primaryRole: fit.best,
+    strengths: [fit.best],
+    cautions: [fit.caution],
+    harnesses: [
+      'OpenCode',
+      'Pi',
+      ...(main.provider === 'Anthropic' && helper.provider === 'Anthropic' ? ['Claude Code'] : []),
+      ...(main.provider === 'OpenAI' && helper.provider === 'OpenAI' ? ['Codex CLI'] : []),
+      ...(['gemini-4-carbon', 'gemini-4-neon'].includes(main.id) &&
+      helper.id === 'gemini-4-hydrogen'
+        ? ['Antigravity']
+        : []),
+    ],
+  };
+}
+export function pairsFor(main: ModelSpec) {
+  const ids = [
+    ...(main.tier !== 'flagship' || confirmedClones[main.id] ? [main.id] : []),
+    ...Object.keys(exact[main.id] ?? {}),
+    ...common,
+    ...(main.provider === 'OpenAI' ? [terra] : []),
+    ...(main.provider === 'Google' ? ['gemini-4-neon'] : []),
+    ...(main.local ? ['local-qwen3.6-35b-a3b', 'local-qwen3.8-27b'] : []),
+  ];
+  return [...new Set(ids)].map((id) => makePair(main, MODEL_BY_ID[id]!));
+}
+export function resolvePair(id: string | null) {
+  if (!id) return null;
+  const parts = id.split('__');
+  if (parts.length !== 2) return null;
+  const models = parts.map((part) => {
+    if (MODEL_BY_ID[part]) return MODEL_BY_ID[part];
+    if (!part.startsWith('unlisted/')) return null;
+    try {
+      return unlistedModel(decodeURIComponent(part.slice(9)));
+    } catch {
+      return null;
+    }
+  });
+  return models[0] && models[1] ? makePair(models[0], models[1]) : null;
+}

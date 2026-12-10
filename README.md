@@ -1,6 +1,6 @@
 # SwarmPair
 
-Choose a main AI and a helper, try a handoff, and estimate how the cost changes when you move work between them. The workbench runs in the browser without provider accounts or model calls.
+Pick a main AI, choose a helper swarm by specialty and inspect the community reports behind it. The workbench runs in the browser without provider accounts or model calls.
 
 ![SwarmPair’s connected planning and helper terminals](./public/brand/social-preview.jpg)
 
@@ -19,11 +19,12 @@ Open the local address printed by Vite. For a production build, run `npm run bui
 
 - Select **Take a walkthrough** to work through one task at a time. Try a handoff, choose the models and review points, then bring your example into the starter prompt. Jump between steps or leave with your choices intact. [Open the local walkthrough](http://127.0.0.1:5173/#walkthrough).
 - Try one of three local examples. The main AI plans, the helper carries out the agreed work, and the brass checkpoint lets you approve or change direction. **Watch through** plays an example. Only an explicit click marks it reviewed. Reduced motion shows the outcome immediately and offers **Review steps**.
-- Compare five main models and 30 preset pairs. Each helper’s **Details & setup** opens in place with strengths, trade-offs and starter configurations for OpenCode or Claude Code. Configure the provider and model IDs supported by your own tool.
-- Move the slider from helper only to main only. The reference estimate holds the total text budget constant, weights each model’s read, cached-read and write prices, then allocates the budget between them. The reference snapshot is dated December 9, 2026. A million tokens is roughly 750,000 English words. The 10-page example assumes 7,500 words across all reads and writes.
-- Open the workload calculator to change the reading mix, cached fraction or word count. DeepSeek comparisons also offer peak and off-peak rates. The rate sheet links to provider conditions.
-- Save a pair, set a checkpoint preference or add a custom helper in this browser. A preset comparison link restores the selected pair, split and workload. A custom helper can be shared as a text estimate or a card. Both share and poll cards export at 2400 × 1350 pixels.
-- Under **Run your pair**, copy a starter prompt for the selected models and review preference. The goal stays in the tab. Six open-source tools link to their repositories and actual approval settings.
+- Choose a flagship, small model or a local model as the main. Search also loads a dated directory of tool-capable OpenRouter text routes. Each catalog entry identifies a specific endpoint and price basis. An unlisted main can be used without a price estimate.
+- Filter the helper list by specialty. **Community Favorite** requires multiple reports of the exact pair. **Specialist Pick** identifies a published setup or a reported helper role. The disclosure states which. **Same-Model Swarm** distinguishes a reported setup from a suggested parallel strategy. **Community Vote Open** invites reports where evidence is missing.
+- Open **Why devs pair this & setup** for firsthand links, trade-offs and an OpenCode configuration. Compatible Claude pairs also include a native worker file. Configure the provider endpoints in your own tool.
+- Choose human oversight in **Your Swarm Setup**. Its optional cost comparison uses the same text budget at both ends of the slider, with selectable cache, workload and DeepSeek peak pricing. Local API fees exclude hardware, and additional worker context can increase real usage.
+- **I run this** marks a pair on this device. Share a setup link, a 2400 × 1350 pair card, or a poll to collect replies in your own community. Custom helpers stay in browser storage and can be shared as text or artwork.
+- Under **Run your pair**, copy a scoped starter prompt or ask the community. Six tool guides explain what their approval settings control.
 
 ## Verify
 

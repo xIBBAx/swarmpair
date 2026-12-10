@@ -1,324 +1,287 @@
-import { useMemo, useState } from 'preact/hooks';
-import { ArrowUpRight, Bookmark, Check, ChevronDown, Copy, Plus } from 'lucide-preact';
-import { HARNESS_OPTIONS } from '../data/models';
-import { fitsLens, LENSES, type Oversight, type WorkLens } from '../data/workbench';
-import { getHarnessLinksForList, PROVIDER_PRICING_LINKS } from '../data/links';
-import {
-  buildPairingConfigs,
-  deltaLabel,
-  describeSpeed,
-  describeThinking,
-  formatUsd,
-} from '../lib/economics';
-import type { EnrichedPairing } from '../types/swarmpair';
+import { useState } from 'preact/hooks';
+import { ArrowUpRight, Check, ChevronDown, Copy, Plus } from 'lucide-preact';
+import { harnessDocs, receipts, threadTranscripts } from '../data/community';
+import { firstTokenSeconds, speedSource } from '../data/models';
+import { specialties, swarmStrategy, type Specialty } from '../data/pairings';
+import type { Oversight } from '../data/workbench';
+import { buildPairingConfigs, deltaLabel } from '../lib/economics';
+import type { EnrichedPairing, ModelSpec } from '../types/swarmpair';
 import { ProviderLogo } from './ProviderLogo';
 import { Button } from './Controls';
 
-const sortLabels = {
-  editorial: 'Suggested',
-  cost: 'Lowest cost',
-  speed: 'Fastest',
-  saved: 'Saved first',
-} as const;
-export type SortMode = keyof typeof sortLabels;
+const sorts = { fit: 'Community Fit', cost: 'Lowest cost', voted: 'My picks first' } as const;
+export type SortMode = keyof typeof sorts;
 function Setup({ pair, oversight }: { pair: EnrichedPairing; oversight: Oversight }) {
-  const { pairing: entry, orchestrator: main, subAgent: helper } = pair;
+  const { pairing: entry, orchestrator: main, subAgent: helper, fit } = pair;
+  const native = main.provider === 'Anthropic' && helper.provider === 'Anthropic';
   const [tab, setTab] = useState<'openCodeJson' | 'claudeCodeAgentMd'>('openCodeJson');
-  const [receipt, setReceipt] = useState<{ code: string; message: string } | null>(null);
-  const files = useMemo(
-    () => buildPairingConfigs(main, helper, entry.primaryRole, oversight),
-    [main, helper, entry.primaryRole, oversight],
-  );
-  const code = files[tab];
-  const links = getHarnessLinksForList(entry.harnesses);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(code);
-      setReceipt({ code, message: 'Copied' });
-    } catch {
-      setReceipt({ code, message: 'Select the code below to copy it.' });
-    }
-  }
+  const [copied, setCopied] = useState<{ code: string; message: string }>();
+  const code = buildPairingConfigs(main, helper, entry.primaryRole, oversight)[tab];
+  const local = helper.local || main.local;
+  const docs = [
+    'OpenCode',
+    ...(native ? ['Claude Code'] : ['Codex CLI', 'Pi']),
+    ...(entry.harnesses.includes('Antigravity') ? ['Antigravity'] : []),
+    ...(local ? ['LM Studio'] : []),
+  ] as (keyof typeof harnessDocs)[];
   return (
     <div className="setup-panel">
-      {(entry.strengths.length > 0 || entry.cautions.length > 0) && (
-        <div className="tradeoffs">
-          {[
-            ['Strengths', entry.strengths],
-            ['Watch for', entry.cautions],
-          ].map(
-            ([title, lines]) =>
-              Array.isArray(lines) &&
-              lines.length > 0 && (
-                <div key={String(title)}>
-                  <h4>{title}</h4>
-                  <ul>
-                    {lines.map((line) => (
-                      <li key={line}>{line}</li>
-                    ))}
-                  </ul>
-                </div>
-              ),
-          )}
+      <h4>Community receipts</h4>
+      <p>{fit.scope}.</p>
+      {fit.receipts.length > 0 && (
+        <ul className="receipts">
+          {fit.receipts.map((key) => {
+            const [title, url, takeaway] = receipts[key];
+            return (
+              <li key={key}>
+                <a href={threadTranscripts[key] ?? url} target="_blank" rel="noreferrer">
+                  {title} <ArrowUpRight size={12} />
+                </a>
+                <span>
+                  {takeaway}
+                  {threadTranscripts[key] && (
+                    <>
+                      {' '}
+                      <a href={url} target="_blank" rel="noreferrer">
+                        Original X post
+                      </a>
+                    </>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="tradeoffs">
+        <div>
+          <h4>Best for</h4>
+          <p>{fit.best}</p>
         </div>
+        <div>
+          <h4>Watch out for</h4>
+          <p>{fit.caution}</p>
+        </div>
+      </div>
+      <h4>Run this setup</h4>
+      <p>
+        {native
+          ? 'Claude Code can assign this Claude worker in the same provider session. OpenCode can also set each agent’s model.'
+          : 'OpenCode supports a separate provider per agent. Claude Code and Codex workers use their parent endpoint. Pi needs its subagent extension for separate worker processes.'}
+      </p>
+      {firstTokenSeconds[helper.id] && (
+        <p>
+          <a href={speedSource} target="_blank" rel="noreferrer">
+            December 8 speed test
+          </a>{' '}
+          · median time to the first token in a short request. A full swarm run includes queueing
+          and tool calls.
+        </p>
       )}
-      {!helper.isCustom && (
-        <>
-          <h4>Thinking and speed</h4>
-          <p>{entry.effortGuidance ?? helper.effortNote}</p>
-          <p className="spec-line">
-            {helper.avgTokPerSec != null ? helper.avgTokPerSec + ' tok/s' : 'Speed unlisted'} · Thinking
-            setting {entry.recommendedHelperEffort ?? helper.recommendedEffort} · {helper.contextWindow}{' '}
-            context
-          </p>
-          {helper.footnote && <p>{helper.footnote}</p>}
-        </>
+      {local && (
+        <p>
+          Start the LM Studio server and match the model ID to its loaded identifier. Only a fully
+          local route keeps every prompt on-device.
+        </p>
       )}
-      <div className="setup-tabs" role="group" aria-label="Setup file">
-        {(['openCodeJson', 'claudeCodeAgentMd'] as const).map((k) => (
-          <Button
-            key={k}
-            aria-pressed={tab === k}
-            onClick={() => {
-              setTab(k);
-              setReceipt(null);
-            }}
-          >
-            {k === 'openCodeJson' ? 'opencode.jsonc' : '.claude/agents/worker.md'}
-          </Button>
+      <p>
+        {oversight === 'balanced'
+          ? 'The starter asks for plan approval once, then lets the named worker handle the agreed batches.'
+          : oversight === 'hands-on'
+            ? 'Hands-on also asks before worker calls, edits and shell commands in OpenCode.'
+            : 'Light touch delegates the agreed work and brings you the result.'}
+      </p>
+      {(helper.isCustom || !main.rates) && (
+        <p>Replace the placeholder provider and model IDs with the identifiers from your tool.</p>
+      )}
+      <div className="source-links">
+        {docs.map((d) => (
+          <a key={d} href={harnessDocs[d]} target="_blank" rel="noreferrer">
+            {d} guide <ArrowUpRight size={11} />
+          </a>
         ))}
-        <Button className="copy-code" onClick={copy}>
-          <Copy size={13} strokeWidth={1.6} />
-          Copy
+      </div>
+      <div className="setup-tabs" role="group" aria-label="Setup file">
+        {(['openCodeJson', ...(native ? (['claudeCodeAgentMd'] as const) : [])] as const).map(
+          (k) => (
+            <Button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>
+              {k === 'openCodeJson' ? 'opencode.jsonc' : '.claude/agents/worker.md'}
+            </Button>
+          ),
+        )}
+        <Button
+          className="copy-code"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(code);
+              setCopied({ code, message: 'Copied' });
+            } catch {
+              setCopied({ code, message: 'Select the code below to copy it.' });
+            }
+          }}
+        >
+          <Copy size={13} /> Copy
         </Button>
       </div>
       <pre tabIndex={0} aria-label="Configuration to copy">
         <code>{code}</code>
       </pre>
-      {receipt?.code === code && (
-        <p className="notice" role="status">
-          {receipt.message}
-        </p>
-      )}
-      <div className="source-links">
-        {!helper.isCustom && (
-          <a
-            href={PROVIDER_PRICING_LINKS[helper.provider].url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Provider rates <ArrowUpRight size={12} strokeWidth={1.6} />
-          </a>
-        )}
-        {links.map((link) => (
-          <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer">
-            {link.label} <ArrowUpRight size={12} strokeWidth={1.6} />
-          </a>
-        ))}
-      </div>
+      {copied?.code === code && <p role="status">{copied.message}</p>}
     </div>
   );
 }
-function Row({
-  pair,
-  active,
-  saved,
-  fit,
-  open,
-  onOpen,
-  onSelect,
-  onSave,
-  oversight,
-}: {
-  pair: EnrichedPairing;
-  active: boolean;
-  saved: boolean;
-  fit: boolean;
-  open: boolean;
-  onOpen: () => void;
-  onSelect: () => void;
-  onSave: () => void;
-  oversight: Oversight;
-}) {
-  const { subAgent: helper, pairing: entry, economics: e } = pair;
-  const [seen, setSeen] = useState(false);
-  return (
-    <article
-      className="helper-row"
-      data-selected={active}
-      data-fit={fit}
-      data-direction={e.delta.direction}
-    >
-      <Button
-        className="choose-helper row-core"
-        aria-pressed={active}
-        aria-label={'Compare ' + helper.name}
-        onClick={onSelect}
-      >
-        <span className="helper-summary">
-          <span className="model-id">
-            <ProviderLogo provider={helper.provider} />
-            <strong>{helper.name}</strong>
-            {active && <Check size={14} strokeWidth={1.6} />}
-          </span>
-          <span className="row-meta">
-            {helper.isCustom
-              ? 'Custom helper'
-              : describeSpeed(helper.avgTokPerSec) +
-                ' · ' +
-                describeThinking(entry.recommendedHelperEffort ?? helper.recommendedEffort)}
-            {fit && ' · Task match'}
-          </span>
-        </span>
-        <span className="row-price">
-          <strong>{formatUsd(e.blendedCost)}</strong>
-          <span>{deltaLabel(e.delta)}</span>
-        </span>
-      </Button>
-      <p className="role-line">{entry.primaryRole}</p>
-      {(active || saved) && (
-        <div className="row-actions">
-          {active && (
-            <Button
-              className="detail-toggle"
-              aria-expanded={open}
-              aria-controls={'details-' + entry.id}
-              onClick={() => {
-                setSeen(true);
-                onOpen();
-              }}
-            >
-              Details &amp; setup <ChevronDown size={13} strokeWidth={1.6} />
-            </Button>
-          )}
-          <Button
-            className="save-helper"
-            aria-label={(saved ? 'Unsave ' : 'Save ') + helper.name}
-            aria-pressed={saved}
-            onClick={onSave}
-          >
-            <Bookmark size={14} strokeWidth={1.6} />
-            {saved ? 'Saved' : 'Save'}
-          </Button>
-        </div>
-      )}
-      <div className="detail-slide" data-open={open} id={'details-' + entry.id} inert={!open}>
-        <div>{seen && <Setup pair={pair} oversight={oversight} />}</div>
-      </div>
-    </article>
-  );
-}
-interface ListProps {
-  guided?: boolean;
+
+interface Props {
+  main: ModelSpec;
   pairs: EnrichedPairing[];
-  selected: string | undefined;
-  saves: Record<string, boolean>;
+  selected?: string;
   onSelect: (id: string) => void;
-  onSave: (id: string) => void;
+  saved: Record<string, boolean>;
+  votes: Record<string, boolean>;
+  onVote: (id: string) => void;
   onCustom: () => void;
   oversight: Oversight;
-  harness: string;
-  onHarness: (s: string) => void;
+  job: Specialty;
+  onJob: (job: Specialty) => void;
   sort: SortMode;
-  onSort: (s: SortMode) => void;
+  onSort: (sort: SortMode) => void;
+  harness: string;
+  onHarness: (tool: string) => void;
 }
-export function HelperList(p: ListProps) {
+export function HelperList(p: Props) {
   const [open, setOpen] = useState('');
-  const [lens, setLens] = useState<WorkLens>('All work');
-  const applied = [
-    lens !== 'All work' && lens,
-    p.harness !== 'All' && p.harness,
-    p.sort !== 'editorial' && sortLabels[p.sort],
-  ]
-    .filter(Boolean)
-    .join(' · ');
   return (
     <section id="helpers" className="helper-list" aria-labelledby="helpers-heading">
       <div className="section-line">
-        <h2 id="helpers-heading">{p.guided ? 'Available helpers' : 'Choose a helper'}</h2>
+        <h2 id="helpers-heading">Community swarm picks</h2>
         <Button className="text-action" onClick={p.onCustom}>
-          <Plus size={14} strokeWidth={1.6} />
-          Custom helper
+          <Plus size={14} /> Custom helper
         </Button>
       </div>
-      <details className="refine-helpers">
-        <summary
-          aria-label={applied ? 'Filter and sort helpers, ' + applied : 'Filter and sort helpers'}
-        >
-          <span>
-            {applied || 'Filter & sort'} <ChevronDown size={13} strokeWidth={1.6} />
-          </span>
-          <span className="list-price-unit">Pair cost per 750k words</span>
-        </summary>
-        <div className="list-controls">
-          <label>
-            Highlight
-            <select
-              id="work-lens"
-              name="workLens"
-              value={lens}
-              onChange={(ev) => setLens(ev.currentTarget.value as WorkLens)}
-            >
-              {LENSES.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Tool{' '}
-            <select
-              id="harness-filter"
-              name="harness"
-              value={p.harness}
-              onChange={(e) => p.onHarness(e.currentTarget.value)}
-            >
-              {['All', ...HARNESS_OPTIONS].map((o) => (
-                <option key={o}>{o}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Order{' '}
-            <select
-              id="helper-order"
-              name="sort"
-              value={p.sort}
-              onChange={(e) => p.onSort(e.currentTarget.value as SortMode)}
-            >
-              {Object.entries(sortLabels).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
+      {p.main.tier === 'small' && p.main.rates && (
+        <div className="strategy-strip">
+          <strong>{p.main.shortName} can be its own swarm.</strong>
+          <p>{swarmStrategy(p.main)}</p>
         </div>
-      </details>
-      {p.pairs.map((pair) => (
-        <Row
-          key={pair.pairing.id}
-          pair={pair}
-          active={pair.pairing.id === p.selected}
-          saved={Boolean(p.saves[pair.pairing.id])}
-          fit={fitsLens(pair.subAgent.id, lens)}
-          open={pair.pairing.id === p.selected && open === pair.pairing.id}
-          onOpen={() => {
-            if (open !== pair.pairing.id) p.onSelect(pair.pairing.id);
-            setOpen(open === pair.pairing.id ? '' : pair.pairing.id);
-          }}
-          onSelect={() => {
-            if (open !== pair.pairing.id) setOpen('');
-            p.onSelect(pair.pairing.id);
-          }}
-          onSave={() => p.onSave(pair.pairing.id)}
-          oversight={p.oversight}
-        />
-      ))}
+      )}
+      <div className="specialties" role="group" aria-label="Filter helpers by specialty">
+        {specialties.map((job) => (
+          <Button key={job} aria-pressed={job === p.job} onClick={() => p.onJob(job)}>
+            {job}
+          </Button>
+        ))}
+      </div>
+      <div className="list-controls">
+        <label>
+          Order{' '}
+          <select
+            name="sort"
+            id="helper-order"
+            value={p.sort}
+            onChange={(e) => p.onSort(e.currentTarget.value as SortMode)}
+          >
+            {Object.entries(sorts).map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Tool{' '}
+          <select
+            name="harness"
+            id="harness-filter"
+            value={p.harness}
+            onChange={(e) => p.onHarness(e.currentTarget.value)}
+          >
+            {['All', 'OpenCode', 'Claude Code', 'Codex CLI', 'Pi', 'Antigravity'].map((tool) => (
+              <option key={tool}>{tool}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {p.pairs.map((pair) => {
+        const { pairing: entry, subAgent: helper, fit, economics } = pair;
+        const active = p.selected === entry.id,
+          voted = !!p.votes[entry.id],
+          expanded = active && open === entry.id;
+        const latency = firstTokenSeconds[helper.id];
+        const cost = helper.local
+          ? '$0 local API fee'
+          : economics && deltaLabel(economics.delta) + ' at this split';
+        const metrics = [latency && latency + 's to first token', cost].filter(Boolean).join(' · ');
+        return (
+          <article
+            className="helper-row"
+            key={entry.id}
+            data-selected={active}
+            data-signal={fit.signal}
+          >
+            <Button
+              className="choose-helper row-core"
+              aria-pressed={active}
+              aria-label={'Choose ' + helper.name}
+              onClick={() => p.onSelect(entry.id)}
+            >
+              <span className="helper-summary">
+                <span className="model-id">
+                  <ProviderLogo provider={helper.provider} />
+                  <strong>{helper.name}</strong>
+                  {active && <Check size={14} />}
+                </span>
+                <span className="specialty-label">{fit.specialty}</span>
+              </span>
+              <span className="signal-pill">{fit.signal}</span>
+            </Button>
+            <p className="role-line">
+              {fit.why}
+              {fit.rank === 2 && (
+                <small className="role-scope">Reported helper role · exact pair unconfirmed</small>
+              )}
+            </p>
+            <div className="row-actions">
+              <Button
+                className="detail-toggle"
+                aria-expanded={expanded}
+                aria-controls={'details-' + entry.id}
+                onClick={() => {
+                  p.onSelect(entry.id);
+                  setOpen(expanded ? '' : entry.id);
+                }}
+              >
+                Why devs pair this &amp; setup <ChevronDown size={13} />
+              </Button>
+              <Button
+                className="run-vote"
+                title="Personal vote on this device"
+                aria-pressed={voted}
+                onClick={() => p.onVote(entry.id)}
+              >
+                {voted ? '✓ Marked on this device' : 'I run this'}
+              </Button>
+              {p.saved[entry.id] && <small className="quiet-cost">Previously saved</small>}
+              {metrics && <small className="quiet-cost">{metrics}</small>}
+            </div>
+            {expanded && (
+              <div id={'details-' + entry.id}>
+                <Setup pair={pair} oversight={p.oversight} />
+              </div>
+            )}
+          </article>
+        );
+      })}
       {!p.pairs.length && (
         <div className="empty">
-          <p>No helpers match this tool for the selected main AI.</p>
-          <Button className="text-action" onClick={() => p.onHarness('All')}>
-            Show all tools
+          <p>No documented options match these filters.</p>
+          <Button
+            className="text-action"
+            onClick={() => {
+              p.onHarness('All');
+              p.onJob('All Specialties');
+            }}
+          >
+            Show all helpers
           </Button>
         </div>
       )}

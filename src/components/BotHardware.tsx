@@ -48,7 +48,12 @@ export function BotHardware({
       data-phase={phase}
       data-linked={share > 0 && share < 100 && !disabled}
     >
-      <svg className="patch-cord" viewBox="0 0 600 52" preserveAspectRatio="none" aria-hidden="true">
+      <svg
+        className="patch-cord"
+        viewBox="0 0 600 52"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
         <path className="wire-shadow" d={coilPath(55, 545, 26, 29, 27)} />
         <path className="wire-core" d={coilPath(55, 545, 26, 29, 27)} />
         <path className="wire-signal" d="M65 26H540" />
@@ -73,8 +78,8 @@ export function BotHardware({
             />
             <div className="nameplate">
               <span>
-                {isMain ? 'Main' : 'Helper'} <i />{' '}
-                {active ? load + '%' : isMain ? 'Bypassed' : 'Standby'}
+                {isMain ? 'SP / MAIN' : 'SP / HELPER'} <i />{' '}
+                {active ? (isMain ? 'Plans' : '×3 parallel') : isMain ? 'Bypassed' : 'Standby'}
               </span>
               <strong title={label}>{label}</strong>
             </div>
