@@ -497,7 +497,7 @@ export const HARNESS_OPTIONS: HarnessId[] = [
   'OpenCode',
   'Codex CLI',
   'Antigravity',
-  'Roo / Cline',
+  'Cline',
 ];
 
 export const DEFAULT_ORCHESTRATOR_ID = 'claude-opus-5.5';

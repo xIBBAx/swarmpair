@@ -7,11 +7,15 @@ import {
   Activity,
 } from 'lucide-react';
 import type { EnrichedPairing, ModelSpec } from '../types/swarmpair';
-import { formatUsd } from '../lib/economics';
+import { fitsLens, type WorkLens } from '../data/workbench';
+import { TokenUnit } from './TokenUnit';
+import { MysteryBot } from './BotConsole';
+import { costComparison, TOKEN_EXPLANATION, formatUsd } from '../lib/economics';
 import { ProviderLogo } from './ProviderLogo';
 
 interface SubAgentGridProps {
   view: 'list' | 'table';
+  lens: WorkLens;
   orchestrator: ModelSpec;
   pairings: EnrichedPairing[];
   selectedPairingId: string | null;
@@ -25,6 +29,7 @@ interface SubAgentGridProps {
 
 export function SubAgentGrid({
   view,
+  lens,
   orchestrator,
   pairings,
   selectedPairingId,
@@ -39,6 +44,7 @@ export function SubAgentGrid({
     <section aria-label={`Helper AI pairings for ${orchestrator.name}`}>
       {pairings.length === 0 && (
         <div className="empty-helpers">
+          <MysteryBot />
           <p>
             No helpers listed for {orchestrator.name} with {selectedHarness}.
           </p>
@@ -62,7 +68,9 @@ export function SubAgentGrid({
                 <th scope="col">Helper</th>
                 <th scope="col">Effort</th>
                 <th scope="col">Tokens/s</th>
-                <th scope="col">$/1M paired</th>
+                <th scope="col" title={TOKEN_EXPLANATION}>
+                  Paired / 1M tokens<small>vs. main alone</small>
+                </th>
                 <th scope="col">
                   <span className="sr-only">Setup</span>
                 </th>
@@ -72,7 +80,11 @@ export function SubAgentGrid({
               {pairings.map((item) => {
                 const active = item.pairing.id === selectedPairingId;
                 return (
-                  <tr key={item.pairing.id} data-selected={active}>
+                  <tr
+                    key={item.pairing.id}
+                    data-selected={active}
+                    data-lens-fit={fitsLens(item.subAgent.id, lens)}
+                  >
                     <th scope="row">
                       <button
                         aria-pressed={active}
@@ -85,7 +97,11 @@ export function SubAgentGrid({
                         />
                         <span>
                           {item.subAgent.name}
-                          <small>{item.subAgent.provider}</small>
+                          <small>
+                            {fitsLens(item.subAgent.id, lens)
+                              ? lens + ' fit'
+                              : item.subAgent.provider}
+                          </small>
                         </span>
                       </button>
                     </th>
@@ -94,7 +110,10 @@ export function SubAgentGrid({
                         item.subAgent.recommendedEffort}
                     </td>
                     <td>{item.subAgent.avgTokPerSec ?? '—'}</td>
-                    <td>{formatUsd(item.economics.blendedCost)}</td>
+                    <td>
+                      {formatUsd(item.economics.blendedCost)}
+                      <small>{costComparison(item.economics.savingsPct)}</small>
+                    </td>
                     <td>
                       <button
                         className="table-inspect"
@@ -122,6 +141,7 @@ export function SubAgentGrid({
                 className="helper-card"
                 key={pairing.id}
                 data-selected={selected}
+                data-lens-fit={fitsLens(subAgent.id, lens)}
               >
                 <button
                   className="card-select"
@@ -146,13 +166,18 @@ export function SubAgentGrid({
                     />
                   )}
                 </div>
-                <p className="helper-role">{pairing.primaryRole}</p>
+                <p className="helper-role">
+                  {pairing.primaryRole}{' '}
+                  {fitsLens(subAgent.id, lens) && (
+                    <span className="lens-fit">{lens} fit</span>
+                  )}
+                </p>
                 <div className="helper-facts">
                   <div className="helper-meta">
                     <span title={subAgent.speedTier}>
                       <Activity size={13} />
                       {subAgent.avgTokPerSec
-                        ? `${subAgent.avgTokPerSec} tokens/s`
+                        ? `${subAgent.avgTokPerSec} tok/s`
                         : subAgent.speedTier}
                     </span>
                     <span title={pairing.effortGuidance ?? subAgent.effortNote}>
@@ -173,7 +198,12 @@ export function SubAgentGrid({
                 </div>
                 <div className="card-price">
                   <strong>{formatUsd(economics.blendedCost)}</strong>
-                  <span>paired / 1M tokens</span>
+                  <span>
+                    paired <TokenUnit />
+                  </span>
+                  <small className="price-anchor">
+                    {costComparison(economics.savingsPct)}
+                  </small>
                 </div>
                 <div className="helper-footer">
                   <button
@@ -205,7 +235,8 @@ export function SubAgentGrid({
         </div>
       )}
       <button className="suggest-helper" onClick={onOpenSubmitDrawer}>
-        <Plus size={16} /> Suggest a helper for {orchestrator.shortName}
+        <MysteryBot />
+        <Plus size={14} /> Suggest a helper for {orchestrator.shortName}
       </button>
     </section>
   );

@@ -1,19 +1,27 @@
-import { Check } from 'lucide-react';
+import { useState } from 'react';
+import { Check, ChevronDown } from 'lucide-react';
 import type { ModelSpec } from '../types/swarmpair';
-import { formatRateCompact } from '../lib/economics';
+import { RoleBot } from './BotConsole';
+import type { BotReaction } from '../data/workbench';
+import { formatRateCompact, TOKEN_EXPLANATION } from '../lib/economics';
 import { ProviderLogo } from './ProviderLogo';
 
 interface OrchestratorTabsProps {
   orchestrators: ModelSpec[];
   activeId: string;
+  paired: boolean;
+  reaction: BotReaction;
   onSelect: (id: string) => void;
 }
 
 export function OrchestratorTabs({
   orchestrators,
   activeId,
+  paired,
+  reaction,
   onSelect,
 }: OrchestratorTabsProps) {
+  const [expanded, setExpanded] = useState(true);
   return (
     <section
       id="workbench"
@@ -22,18 +30,34 @@ export function OrchestratorTabs({
     >
       <div className="section-heading">
         <div className="step-heading">
-          <img
-            className="role-portrait"
-            src="/models/main.webp"
-            alt=""
-            width="50"
-            height="50"
+          <RoleBot
+            role="main"
+            model={orchestrators.find((model) => model.id === activeId)}
+            paired={paired && expanded}
+            reaction={reaction}
           />
-          <h2 id="planner-heading">Choose a main AI</h2>
+          <h2 id="planner-heading">
+            <button
+              className="step-disclosure"
+              aria-expanded={expanded}
+              aria-controls="main-options"
+              onClick={() => setExpanded(!expanded)}
+            >
+              Choose a main AI <ChevronDown size={15} />
+            </button>
+          </h2>
         </div>
-        <span className="rate-key">Input / output prices per 1M tokens</span>
+        <span className="rate-key" title={TOKEN_EXPLANATION}>
+          Read / write prices per 1M tokens <span>≈ 750,000 English words</span>
+        </span>
       </div>
-      <div className="main-choices" role="group" aria-label="Main AI models">
+      <div
+        hidden={!expanded}
+        id="main-options"
+        className="main-choices"
+        role="group"
+        aria-label="Main AI models"
+      >
         {orchestrators.map((model) => {
           const active = activeId === model.id;
           return (

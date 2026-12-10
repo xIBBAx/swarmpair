@@ -65,196 +65,196 @@ function createSeededPairing(input: SeedPairingInput): PairingEntry {
 
 const MUSE_EMBER_SKILLS = {
   underrated: [
-    'Batch edits with a clear specification',
-    'Editing tables and long files in batches',
-    'Repeated passes over a shared source file',
+    'Applies one clear instruction across a batch of files',
+    'Keeps rows consistent when editing large tables',
+    'Can reuse the same source for several passes',
   ] as [string, string, string],
   overrated: [
-    'Fact recall on open-ended topics without source files',
-    'Unguided multi-hour plans without a Main AI check',
-    'Expecting free promo access after Dec 15, 2026',
+    'Give it sources for any facts it needs to cite',
+    'Check one sample before sending a whole batch',
+    'Double-check the price when introductory offers end',
   ] as [string, string, string],
 };
 
 const DEEPSEEK_1017_SKILLS = {
   underrated: [
-    'Applying the same correction to many files',
-    'Dialing thinking off for instant sweeps, or Max for tough loops',
-    'Best raw output-per-dollar on clear checklists',
+    'Applies the same correction to many files',
+    'Works quickly through small formatting changes',
+    'Keeps a long checklist inexpensive to run',
   ] as [string, string, string],
   overrated: [
-    'Figuring out vague instructions without exact file targets',
-    'Long-winded responses when left on Max for tiny edits',
-    'Self-correcting once stuck in the wrong approach',
+    'Name the files and spell out what to change',
+    'High effort can add a long explanation to a small edit',
+    'Step in if it repeats an unsuccessful fix',
   ] as [string, string, string],
 };
 
 const HAIKU_55_SKILLS = {
   underrated: [
-    'Snappy multi-step tool use inside Anthropic workflows',
-    'Clean structured sorting, extraction & quick lookups',
-    'Using the same instructions across Claude workers',
+    'Quickly looks up facts in files you supply',
+    'Sorts requests into clearly named groups',
+    'Follows familiar instructions across Claude tools',
   ] as [string, string, string],
   overrated: [
-    'Long conversations over 100K tokens (price jumps 5×)',
-    'Heavy deep-thinking work better left to Sonnet or Opus',
-    'Beating Muse Ember 1.1 on raw budget efficiency',
+    'Very long conversations can move into a higher price tier',
+    'Hand difficult judgment calls back to the planner',
+    'Check the cost before using it for a large batch',
   ] as [string, string, string],
 };
 
 const STEP_5_SKILLS = {
   underrated: [
-    'Using a shared project brief for several changes',
-    'Balanced everyday building at a fraction of flagship cost',
-    'Strong follow-through on detailed multi-step briefs',
+    'Follows one brief across several related changes',
+    'Keeps everyday project edits affordable',
+    'Checks off a detailed plan one step at a time',
   ] as [string, string, string],
   overrated: [
-    'Budget savings on massive high-retry bulk loops',
-    'Running on Max effort (noticeable wait-time jump)',
-    'Tiny one-line tweaks where a Flash helper is faster',
+    'Repeated retries on a big job can add up',
+    'Its highest thinking setting adds waiting time',
+    'A short lookup can take longer than you expect',
   ] as [string, string, string],
 };
 
 const MINIMAX_M4_SKILLS = {
   underrated: [
-    'Multi-step implementation under a detailed brief',
-    'Handling tough multi-part builds with minimal hand-holding',
-    'Working through longer implementation briefs',
+    'Works through steps that depend on each other',
+    'Carries several requirements through the same edit',
+    'Can finish a detailed brief without frequent prompts',
   ] as [string, string, string],
   overrated: [
-    'Instant latency on trivial formatting or quick lookups',
-    'Penny-pinching on thousands of mechanical edits',
-    'Replacing a top flagship on fuzzy strategic choices',
+    'Small lookups can take time',
+    'Check the price before sending thousands of simple edits',
+    'Give it direction when the goal is still open',
   ] as [string, string, string],
 };
 
 const GLM_53_FLASH_SKILLS = {
   underrated: [
-    'Reliable everyday workhorse for high-volume drafts',
-    'Steady performance across long repetitive sessions',
-    'Low flat cost for routine summaries & cleanup',
+    'Turns a pile of notes into consistent first drafts',
+    'Keeps a steady style across batches',
+    'Makes routine summaries inexpensive to repeat',
   ] as [string, string, string],
   overrated: [
-    'Raw response speed (noticeably slower at Max effort)',
-    'Tricky edge-case logic or delicate reviews',
-    'Out-reasoning Muse Ember 1.1 on tough checklists',
+    'The highest effort setting takes longer',
+    'Review unusual cases and sensitive wording',
+    'Break difficult decisions into smaller steps',
   ] as [string, string, string],
 };
 
 const MINIMAX_M31_FLASH_SKILLS = {
   underrated: [
-    'Fast, crisp structured output for bulk checklists',
-    'Great balance of speed & low cost on clear briefs',
-    'Smooth daily driver for routine drafts & scans',
+    'Turns notes into tidy checklists quickly',
+    'Keeps clearly described jobs inexpensive',
+    'Produces usable first drafts from short briefs',
   ] as [string, string, string],
   overrated: [
-    'Complex multi-file decisions without clear guardrails',
-    'Catching subtle mistakes in messy existing work',
-    'Matching MiniMax-M4 on deep technical reasoning',
+    'Spell out how changes across files fit together',
+    'Check subtle mistakes in the source material',
+    'Send open-ended decisions back to the planner',
   ] as [string, string, string],
 };
 
 const MIMO_V26_PRO_SKILLS = {
   underrated: [
-    'Ultra-cheap repeat reads ($0.0036 cached) in long chats',
-    'Surprisingly sharp accuracy for low per-task spend',
-    'Strong value for steady background helper runs',
+    'Keeps repeat reads of the same material inexpensive',
+    'Reuses the background for follow-up questions',
+    'Works well on reviews that can run in the background',
   ] as [string, string, string],
   overrated: [
-    'Interactive back-and-forth speed (slower token stream)',
-    'Quick real-time edits where 200+ tok/s helpers shine',
-    'Handling ambiguous requests without clear steps',
+    'Text arrives slowly during a live conversation',
+    'Allow extra time for interactive edits',
+    'Explain the result you want before a long pass',
   ] as [string, string, string],
 };
 
 const QWEN4_35B_SKILLS = {
   underrated: [
-    'High-volume tagging and extraction',
-    'Bulk translation, tagging & template sweeps in seconds',
-    'Open-weight flexibility for local or private hosting',
+    'Tags and sorts many records using the same rules',
+    'Can fill out the same template in several languages',
+    'Its downloadable weights allow private hosting',
   ] as [string, string, string],
   overrated: [
-    'Multi-step problem solving without a tight plan',
-    'Writing nuanced, high-stakes original work alone',
-    'Untangling messy or contradictory instructions',
+    'Set out the steps for jobs with several parts',
+    'Review important original writing yourself',
+    'Resolve contradictory instructions first',
   ] as [string, string, string],
 };
 
 const SONNET_55_SKILLS = {
   underrated: [
-    'Following strict style guides & rules without drifting',
-    'Handling complex multi-document edits cleanly',
-    'Applying an existing Claude project brief',
+    'Keeps a style guide consistent across documents',
+    'Handles edits that touch several related files',
+    'Reuses the brief from an existing Claude project',
   ] as [string, string, string],
   overrated: [
-    'Budget savings on heavy repetitive work (still pricey)',
-    'Over-complicating tiny, straightforward tasks',
-    'Adding extra polish or structure you did not ask for',
+    'Repetitive edits can still cost quite a bit',
+    'Keep small assignments narrow',
+    'Review extra polish beyond the original request',
   ] as [string, string, string],
 };
 
 const OPUS_55_AS_HELPER_SKILLS = {
   underrated: [
-    'Carrying out Fable 5.2 blueprints at half the token cost',
-    'Following a Fable plan in the same toolchain',
-    'Solving tough implementation steps without escalating',
+    'Handles demanding steps from a Fable plan',
+    'Works from the same brief inside Claude',
+    'Carries complicated changes through to review',
   ] as [string, string, string],
   overrated: [
-    'Deep cost cuts on repetitive bulk work (still $4/$20)',
-    'Simple file lookup or quick formatting tasks',
-    'High-volume trial-and-error loops where Flash saves 80%+',
+    'Simple edits still use a relatively expensive model',
+    'Give quick lookups to a lighter helper',
+    'Frequent retries can erase part of the savings',
   ] as [string, string, string],
 };
 
 const HYDROGEN_SKILLS = {
   underrated: [
-    'Digesting massive folders & long briefs in one go',
-    'Executing detailed multi-step plans at half the cost',
-    'Short follow-up edits at low effort',
+    'Reads a large folder against one shared brief',
+    'Carries a detailed plan across related documents',
+    'Handles short follow-up edits at low effort',
   ] as [string, string, string],
   overrated: [
-    'Saving money on dozens of quick trial-and-error retries',
-    'Being too wordy on tiny one-line edits',
-    'Rewriting surrounding sections that were already fine',
+    'Repeated attempts can add up',
+    'Ask for a short answer on one-line edits',
+    'Check that surrounding sections stayed intact',
   ] as [string, string, string],
 };
 
 const GEMINI_38_FLASH_SKILLS = {
   underrated: [
-    'Scanning huge files & finding exact answers in seconds',
-    'Rapid back-and-forth layout & design iterations',
-    'Summarizing massive messy notes accurately',
+    'Finds requested details in long documents and images',
+    'Turns around small layout adjustments quickly',
+    'Summarizes groups of related notes',
   ] as [string, string, string],
   overrated: [
-    'Deep strategic decisions or high-stakes reviews',
-    'Big open-ended rewrites without a clear checklist',
-    'Long-term price stability (promo ends Dec 31, 2026)',
+    'Review conclusions that need judgment',
+    'Give large rewrites a checklist',
+    'Check current pricing after the introductory offer',
   ] as [string, string, string],
 };
 
 const GPT6_SOL_AS_HELPER_SKILLS = {
   underrated: [
-    'Carrying out tough Astra blueprints with high accuracy',
-    'Following multi-step tool workflows with minimal supervision',
-    'Finishing complete end-to-end tasks reliably',
+    'Carries demanding parts of an Astra plan through to review',
+    'Follows instructions across several tools',
+    'Completes a multi-step task from a clear brief',
   ] as [string, string, string],
   overrated: [
-    'Overkill for simple searching, sorting, or quick drafts',
-    'Slower feedback loops than Flash-tier helpers',
-    'Budget efficiency on high-volume trial-and-error work',
+    'A smaller helper can handle basic sorting',
+    'Allow extra time between revisions',
+    'Several attempts can make a large batch expensive',
   ] as [string, string, string],
 };
 
 const GPT6_LUNA_SKILLS = {
   underrated: [
-    'Short, low-effort tasks on the OpenAI API',
-    'Single OpenAI billing key for instant cleanup & sorting',
-    'Formatting, summaries and checklist generation',
+    'Quickly sorts short items into named groups',
+    'Works with an existing OpenAI account',
+    'Turns small inputs into summaries and checklists',
   ] as [string, string, string],
   overrated: [
-    'Out-reasoned by Muse Ember 1.1 & Haiku 5.5 at similar cost',
-    'Building complex multi-part projects end to end',
-    'Understanding messy files with missing context',
+    'Give difficult decisions to the main AI',
+    'Split a large project into smaller jobs',
+    'Supply missing background before sending messy files',
   ] as [string, string, string],
 };
 
@@ -265,8 +265,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'claude-opus-5.5',
     subAgentId: 'muse-ember-1.1',
-    primaryRole: 'Apply the same edit across a batch of files.',
-    harnesses: ['OpenCode', 'Roo / Cline', 'Antigravity'],
+    primaryRole: 'Apply your approved edits across a batch of documents or code files.',
+    harnesses: ['OpenCode', 'Cline', 'Antigravity'],
     underratedSkills: MUSE_EMBER_SKILLS.underrated,
     overratedSkills: MUSE_EMBER_SKILLS.overrated,
     recommendedHelperEffort: 'Max',
@@ -276,7 +276,7 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'claude-opus-5.5',
     subAgentId: 'claude-haiku-5.5',
-    primaryRole: 'Look up definitions and return structured results.',
+    primaryRole: 'Look up definitions and organize the answers in a table.',
     harnesses: ['Claude Code', 'OpenCode'],
     underratedSkills: HAIKU_55_SKILLS.underrated,
     overratedSkills: HAIKU_55_SKILLS.overrated,
@@ -287,8 +287,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'claude-opus-5.5',
     subAgentId: 'deepseek-v4.1-flash-1017',
-    primaryRole: 'Draft repeated changes from an approved checklist.',
-    harnesses: ['OpenCode', 'Roo / Cline', 'Claude Code'],
+    primaryRole: 'Work through the same checklist across drafts or project files.',
+    harnesses: ['OpenCode', 'Cline', 'Claude Code'],
     underratedSkills: DEEPSEEK_1017_SKILLS.underrated,
     overratedSkills: DEEPSEEK_1017_SKILLS.overrated,
     recommendedHelperEffort: 'High (or Off)',
@@ -299,7 +299,7 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
     orchestratorId: 'claude-opus-5.5',
     subAgentId: 'glm-5.3-flash',
     primaryRole: 'Turn source notes into first drafts and summaries.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: GLM_53_FLASH_SKILLS.underrated,
     overratedSkills: GLM_53_FLASH_SKILLS.overrated,
     recommendedHelperEffort: 'Medium',
@@ -309,8 +309,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'claude-opus-5.5',
     subAgentId: 'step-5',
-    primaryRole: 'Implement a change across several related files.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    primaryRole: 'Carry one agreed change through several related files.',
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: STEP_5_SKILLS.underrated,
     overratedSkills: STEP_5_SKILLS.overrated,
     recommendedHelperEffort: 'High',
@@ -336,7 +336,7 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
     orchestratorId: 'claude-fable-5.2',
     subAgentId: 'muse-ember-1.1',
     primaryRole: 'Work through the individual edits in a larger plan.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: MUSE_EMBER_SKILLS.underrated,
     overratedSkills: MUSE_EMBER_SKILLS.overrated,
     recommendedHelperEffort: 'Max',
@@ -346,7 +346,7 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'claude-fable-5.2',
     subAgentId: 'claude-haiku-5.5',
-    primaryRole: 'Classify incoming requests and route simple tool calls.',
+    primaryRole: 'Sort incoming requests and send each to the right place.',
     harnesses: ['Claude Code', 'OpenCode'],
     underratedSkills: HAIKU_55_SKILLS.underrated,
     overratedSkills: HAIKU_55_SKILLS.overrated,
@@ -357,8 +357,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'claude-fable-5.2',
     subAgentId: 'deepseek-v4.1-flash-1017',
-    primaryRole: 'Repeat a reviewed change across files and fixtures.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    primaryRole: 'Repeat an approved change across files and examples.',
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: DEEPSEEK_1017_SKILLS.underrated,
     overratedSkills: DEEPSEEK_1017_SKILLS.overrated,
     recommendedHelperEffort: 'High – Max',
@@ -368,8 +368,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'claude-fable-5.2',
     subAgentId: 'minimax-m4',
-    primaryRole: 'Implement a technical step with several dependencies.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    primaryRole: 'Carry out a step that depends on several earlier decisions.',
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: MINIMAX_M4_SKILLS.underrated,
     overratedSkills: MINIMAX_M4_SKILLS.overrated,
     recommendedHelperEffort: 'High',
@@ -379,8 +379,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'claude-fable-5.2',
     subAgentId: 'step-5',
-    primaryRole: 'Carry a checklist across a long project brief.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    primaryRole: 'Follow a checklist across a long project brief.',
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: STEP_5_SKILLS.underrated,
     overratedSkills: STEP_5_SKILLS.overrated,
     recommendedHelperEffort: 'High – Xhigh',
@@ -390,7 +390,7 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'claude-fable-5.2',
     subAgentId: 'claude-opus-5.5',
-    primaryRole: 'Carry out a complex part of a Fable plan in Claude.',
+    primaryRole: 'Take on the trickiest piece of a plan that Fable has outlined.',
     harnesses: ['Claude Code', 'OpenCode'],
     underratedSkills: OPUS_55_AS_HELPER_SKILLS.underrated,
     overratedSkills: OPUS_55_AS_HELPER_SKILLS.overrated,
@@ -405,8 +405,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'gemini-4-neon',
     subAgentId: 'muse-ember-1.1',
-    primaryRole: 'Draft revisions from a list of review comments.',
-    harnesses: ['OpenCode', 'Antigravity', 'Roo / Cline'],
+    primaryRole: 'Revise drafts using a list of review comments.',
+    harnesses: ['OpenCode', 'Antigravity', 'Cline'],
     underratedSkills: MUSE_EMBER_SKILLS.underrated,
     overratedSkills: MUSE_EMBER_SKILLS.overrated,
     recommendedHelperEffort: 'Max',
@@ -416,8 +416,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'gemini-4-neon',
     subAgentId: 'qwen4-35b-a3b',
-    primaryRole: 'Tag records and fill structured templates.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    primaryRole: 'Label records and fill out a shared template.',
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: QWEN4_35B_SKILLS.underrated,
     overratedSkills: QWEN4_35B_SKILLS.overrated,
     recommendedHelperEffort: 'High',
@@ -427,8 +427,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'gemini-4-neon',
     subAgentId: 'deepseek-v4.1-flash-1017',
-    primaryRole: 'Produce first-pass fixes for a queue of similar issues.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    primaryRole: 'Draft fixes for a list of similar problems.',
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: DEEPSEEK_1017_SKILLS.underrated,
     overratedSkills: DEEPSEEK_1017_SKILLS.overrated,
     recommendedHelperEffort: 'High (or Off)',
@@ -439,7 +439,7 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
     orchestratorId: 'gemini-4-neon',
     subAgentId: 'minimax-m3.1-flash',
     primaryRole: 'Convert notes into checklists and structured drafts.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: MINIMAX_M31_FLASH_SKILLS.underrated,
     overratedSkills: MINIMAX_M31_FLASH_SKILLS.overrated,
     recommendedHelperEffort: 'Medium',
@@ -449,8 +449,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'gemini-4-neon',
     subAgentId: 'gemini-3.8-flash',
-    primaryRole: 'Scan mixed text and images for specific details.',
-    harnesses: ['Antigravity', 'OpenCode', 'Roo / Cline'],
+    primaryRole: 'Scan text and images for details you want to look up.',
+    harnesses: ['Antigravity', 'OpenCode', 'Cline'],
     underratedSkills: GEMINI_38_FLASH_SKILLS.underrated,
     overratedSkills: GEMINI_38_FLASH_SKILLS.overrated,
     recommendedHelperEffort: 'Low – Medium',
@@ -460,8 +460,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'gemini-4-neon',
     subAgentId: 'gemini-4-hydrogen',
-    primaryRole: 'Apply a Neon plan across long Google-native documents.',
-    harnesses: ['Antigravity', 'OpenCode', 'Roo / Cline'],
+    primaryRole: 'Carry a plan through a set of long Google documents.',
+    harnesses: ['Antigravity', 'OpenCode', 'Cline'],
     underratedSkills: HYDROGEN_SKILLS.underrated,
     overratedSkills: HYDROGEN_SKILLS.overrated,
     recommendedHelperEffort: 'Low – Medium',
@@ -475,8 +475,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'gpt-6.2-astra',
     subAgentId: 'muse-ember-1.1',
-    primaryRole: 'Process bounded edits after Astra sets acceptance criteria.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    primaryRole: 'Edit the parts that meet the checklist you agreed with Astra.',
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: MUSE_EMBER_SKILLS.underrated,
     overratedSkills: MUSE_EMBER_SKILLS.overrated,
     recommendedHelperEffort: 'Max',
@@ -486,8 +486,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'gpt-6.2-astra',
     subAgentId: 'deepseek-v4.1-flash-1017',
-    primaryRole: 'Draft repetitive patches and their test cases.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    primaryRole: 'Draft repeated fixes and examples to check each one.',
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: DEEPSEEK_1017_SKILLS.underrated,
     overratedSkills: DEEPSEEK_1017_SKILLS.overrated,
     recommendedHelperEffort: 'High – Max',
@@ -497,8 +497,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'gpt-6.2-astra',
     subAgentId: 'mimo-v2.6-pro',
-    primaryRole: 'Revisit long, shared context across repeated requests.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    primaryRole: 'Answer follow-up questions using the same background files.',
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: MIMO_V26_PRO_SKILLS.underrated,
     overratedSkills: MIMO_V26_PRO_SKILLS.overrated,
     recommendedHelperEffort: 'Medium',
@@ -508,8 +508,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'gpt-6.2-astra',
     subAgentId: 'minimax-m4',
-    primaryRole: 'Implement technical changes with several constraints.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    primaryRole: 'Carry several requirements through one set of changes.',
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: MINIMAX_M4_SKILLS.underrated,
     overratedSkills: MINIMAX_M4_SKILLS.overrated,
     recommendedHelperEffort: 'High',
@@ -519,8 +519,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'gpt-6.2-astra',
     subAgentId: 'step-5',
-    primaryRole: 'Follow a multi-file brief and report checks per file.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    primaryRole: 'Check each file against a brief and report what changed.',
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: STEP_5_SKILLS.underrated,
     overratedSkills: STEP_5_SKILLS.overrated,
     recommendedHelperEffort: 'High – Xhigh',
@@ -530,7 +530,7 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'gpt-6.2-astra',
     subAgentId: 'gpt-6.2-sol',
-    primaryRole: 'Complete a complex implementation step in the OpenAI stack.',
+    primaryRole: 'Build the difficult part of a project from an approved plan.',
     harnesses: ['Codex CLI', 'OpenCode'],
     underratedSkills: GPT6_SOL_AS_HELPER_SKILLS.underrated,
     overratedSkills: GPT6_SOL_AS_HELPER_SKILLS.overrated,
@@ -546,7 +546,7 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
     orchestratorId: 'gpt-6.2-sol',
     subAgentId: 'muse-ember-1.1',
     primaryRole: 'Apply repeated edits to a batch of long documents.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: MUSE_EMBER_SKILLS.underrated,
     overratedSkills: MUSE_EMBER_SKILLS.overrated,
     recommendedHelperEffort: 'Max',
@@ -557,7 +557,7 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
     orchestratorId: 'gpt-6.2-sol',
     subAgentId: 'qwen4-35b-a3b',
     primaryRole: 'Format a large set of records against one template.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: QWEN4_35B_SKILLS.underrated,
     overratedSkills: QWEN4_35B_SKILLS.overrated,
     recommendedHelperEffort: 'High',
@@ -567,7 +567,7 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'gpt-6.2-sol',
     subAgentId: 'gpt-6-luna',
-    primaryRole: 'Sort and clean short inputs with one OpenAI account.',
+    primaryRole: 'Sort and tidy short entries using one OpenAI account.',
     harnesses: ['Codex CLI', 'OpenCode'],
     underratedSkills: GPT6_LUNA_SKILLS.underrated,
     overratedSkills: GPT6_LUNA_SKILLS.overrated,
@@ -578,8 +578,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'gpt-6.2-sol',
     subAgentId: 'glm-5.3-flash',
-    primaryRole: 'Turn outlines into routine first drafts.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    primaryRole: 'Turn outlines into first drafts you can review.',
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: GLM_53_FLASH_SKILLS.underrated,
     overratedSkills: GLM_53_FLASH_SKILLS.overrated,
     recommendedHelperEffort: 'Medium',
@@ -590,7 +590,7 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
     orchestratorId: 'gpt-6.2-sol',
     subAgentId: 'deepseek-v4.1-flash-1017',
     primaryRole: 'Apply a checklist to repetitive fixes.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: DEEPSEEK_1017_SKILLS.underrated,
     overratedSkills: DEEPSEEK_1017_SKILLS.overrated,
     recommendedHelperEffort: 'High (or Off)',
@@ -600,8 +600,8 @@ const RAW_SEEDED_PAIRINGS: SeedPairingInput[] = [
   {
     orchestratorId: 'gpt-6.2-sol',
     subAgentId: 'mimo-v2.6-pro',
-    primaryRole: 'Run repeated passes over a shared document set.',
-    harnesses: ['OpenCode', 'Roo / Cline'],
+    primaryRole: 'Read a shared set of documents for several rounds of review.',
+    harnesses: ['OpenCode', 'Cline'],
     underratedSkills: MIMO_V26_PRO_SKILLS.underrated,
     overratedSkills: MIMO_V26_PRO_SKILLS.overrated,
     recommendedHelperEffort: 'Medium',

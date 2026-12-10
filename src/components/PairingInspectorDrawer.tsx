@@ -25,7 +25,10 @@ import { buildPairingConfigs, formatUsd } from '../lib/economics';
 import { ProviderLogo } from './ProviderLogo';
 import { ToolLogo } from './ToolLogo';
 
+import { OVERSIGHT, type Oversight } from '../data/workbench';
+
 interface PairingInspectorDrawerProps {
+  oversight: Oversight;
   open: boolean;
   item: EnrichedPairing | null;
   assumptions: WorkloadAssumptions;
@@ -61,6 +64,7 @@ export function PairingInspectorDrawer({
   open,
   item,
   assumptions,
+  oversight,
   votedSkillKeys,
   onClose,
   onToggleSkillVote,
@@ -135,6 +139,7 @@ export function PairingInspectorDrawer({
     orchestrator,
     subAgent,
     pairing.primaryRole,
+    oversight,
   );
   const activeCode =
     configTab === 'opencode' ? configs.openCodeJson : configs.claudeCodeAgentMd;
@@ -144,7 +149,11 @@ export function PairingInspectorDrawer({
     pairing.status === 'community_local' ||
     pairing.status === 'community_cited';
 
-  const harnessLinks = getHarnessLinksForList(pairing.harnesses);
+  const harnessLinks = getHarnessLinksForList([
+    ...pairing.harnesses,
+    configTab === 'claude' ? 'Claude Code' : 'OpenCode',
+    ...(orchestrator.provider === 'OpenAI' ? ['Codex CLI'] : []),
+  ]);
   const orchPricingLink = PROVIDER_PRICING_LINKS[orchestrator.provider];
   const subPricingLink = PROVIDER_PRICING_LINKS[subAgent.provider];
 
@@ -272,7 +281,7 @@ export function PairingInspectorDrawer({
                 {formatUsd(economics.soloCost)}
               </div>
               <div className="mt-0.5 font-mono text-[10.5px] text-[#8A8478]">
-                per 1M tokens
+                / 1M tokens · ≈ 750k words
               </div>
             </div>
 
@@ -284,7 +293,7 @@ export function PairingInspectorDrawer({
                 {formatUsd(economics.blendedCost)}
               </div>
               <div className="mt-0.5 font-mono text-[10.5px] text-[#156649]/80">
-                per 1M tokens
+                / 1M tokens · ≈ 750k words
               </div>
             </div>
           </div>
@@ -744,6 +753,10 @@ export function PairingInspectorDrawer({
                   {copyHint}
                 </p>
               )}
+              <p className="mb-2 text-xs text-[#52634f]">
+                {OVERSIGHT[oversight].label} · {OVERSIGHT[oversight].description}{' '}
+                {configTab === 'opencode' ? 'This template uses OpenCode v2 permission rules.' : 'Choose approval permissions in your Claude Code session.'}
+              </p>
               <pre className="editorial-scroll max-h-[220px] overflow-auto rounded-lg border border-[#EFEAE0] bg-[#FAF8F2] p-3 font-mono text-[11.5px] leading-relaxed text-[#191816]">
                 <code>{activeCode}</code>
               </pre>

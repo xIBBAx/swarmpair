@@ -9,6 +9,8 @@ import type {
   WorkloadProfileId,
 } from '../types/swarmpair';
 
+import { OVERSIGHT, type Oversight } from '../data/workbench';
+
 export interface WorkloadProfileSpec {
   id: WorkloadProfileId;
   label: string;
@@ -199,6 +201,7 @@ export function buildPairingConfigs(
   orchestrator: ModelSpec,
   subAgent: ModelSpec,
   primaryRole: string,
+  oversight: Oversight = 'balanced',
 ): PairingConfigs {
   const orchRef = `${orchestrator.openCodeProviderPrefix}/${orchestrator.apiModelId}`;
   const subRef = `${subAgent.openCodeProviderPrefix}/${subAgent.apiModelId}`;
@@ -214,7 +217,13 @@ export function buildPairingConfigs(
       planner: {
         mode: 'primary',
         model: orchRef,
-        system: `Plan the task, delegate bounded work to @worker, then review the result. Suggested planning effort: ${planEffort}.`,
+        system: `Plan the task, delegate the agreed steps to @worker, and return the result for a human review. ${OVERSIGHT[oversight].description} Suggested planning effort: ${planEffort}.`,
+        permissions: [
+          { action: 'edit', resource: '*', effect: 'deny' },
+          { action: 'shell', resource: '*', effect: 'ask' },
+          { action: 'subagent', resource: '*', effect: 'deny' },
+          { action: 'subagent', resource: 'worker', effect: oversight === 'light-touch' ? 'allow' : 'ask' },
+        ],
         description: `Architecture, diff review, and task decomposition (${orchestrator.name} · ${orchestrator.recommendedEffort} effort)`,
       },
       worker: {
@@ -222,6 +231,13 @@ export function buildPairingConfigs(
         model: subRef,
         system: `Complete the assigned task and report checks and remaining uncertainties. Suggested effort: ${workerEffort}.`,
         description: `${primaryRole} (${subAgent.name} · ${subAgent.recommendedEffort} effort)`,
+        permissions: [
+          { action: 'subagent', resource: '*', effect: 'deny' },
+          ...(oversight === 'hands-on' ? [
+            { action: 'edit', resource: '*', effect: 'ask' },
+            { action: 'shell', resource: '*', effect: 'ask' },
+          ] : []),
+        ],
         steps: 24,
       },
     },
@@ -251,6 +267,8 @@ ${routingComment}
 You are the scoped execution worker under ${orchestrator.name} (${orchestrator.recommendedEffort} effort).
 Recommended worker thinking effort: ${subAgent.recommendedEffort}.
 
+Human review: ${OVERSIGHT[oversight].description}
+
 Operating rules:
 1. Follow explicit file paths, interface contracts, and check targets handed down by ${orchestrator.shortName}.
 2. Keep edits narrowly scoped; escalate architectural decisions back to ${orchestrator.shortName}.
@@ -261,4 +279,13 @@ Operating rules:
     openCodeJson,
     claudeCodeAgentMd,
   };
+}
+
+export const TOKEN_EXPLANATION =
+  '1M tokens ≈ 750,000 English words, or about eight full books of reading and writing. The amount varies by language and content.';
+
+export function costComparison(savingsPct: number, digits = 0): string {
+  const amount = Number(Math.abs(savingsPct).toFixed(digits));
+  if (amount === 0) return 'About the same cost';
+  return `${amount}% ${savingsPct > 0 ? 'less' : 'more'} cost`;
 }

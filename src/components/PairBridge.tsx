@@ -11,12 +11,18 @@ import type {
   ModelSpec,
   WorkloadAssumptions,
 } from '../types/swarmpair';
+import { TokenUnit } from './TokenUnit';
+import { BotConsole } from './BotConsole';
+import { OVERSIGHT, type Oversight, type BotReaction } from '../data/workbench';
 import { formatRateExact, formatUsd } from '../lib/economics';
 import { PROVIDER_PRICING_LINKS } from '../data/links';
 import { ProviderLogo } from './ProviderLogo';
 
 interface PairBridgeProps {
   orchestrator: ModelSpec;
+  oversight: Oversight;
+  reaction: BotReaction;
+  onOversight: (level: Oversight) => void;
   soloCost: number;
   selectedPairing: EnrichedPairing | null;
   assumptions: WorkloadAssumptions;
@@ -65,6 +71,9 @@ function ModelRow({
 
 export function PairBridge({
   orchestrator,
+  oversight,
+  reaction,
+  onOversight,
   soloCost,
   selectedPairing,
   assumptions,
@@ -84,7 +93,18 @@ export function PairBridge({
     >
       <div className="estimate-head">
         <h2 id="estimate-heading">Pair estimate</h2>
+        <span className="pair-indicator">
+          <i />
+          {selectedPairing ? 'Connected' : 'Standby'}
+        </span>
       </div>
+      <BotConsole
+        main={orchestrator}
+        helper={selectedPairing?.subAgent}
+        mainShare={mainShare}
+        oversight={oversight}
+        reaction={reaction}
+      />
       <div className="estimate-body">
         {economics ? (
           <>
@@ -94,7 +114,9 @@ export function PairBridge({
                 <strong aria-live="polite" aria-atomic="true">
                   {formatUsd(economics.blendedCost)}
                 </strong>
-                <small>/ 1M tokens</small>
+                <small>
+                  <TokenUnit words />
+                </small>
               </p>
             </div>
             <div className="cost-bars">
@@ -146,6 +168,21 @@ export function PairBridge({
                 }
               />
             </div>
+            <fieldset className="oversight-control">
+              <legend>Human checkpoints</legend>
+              <div>
+                {(Object.keys(OVERSIGHT) as Oversight[]).map((level) => (
+                  <button
+                    key={level}
+                    aria-pressed={level === oversight}
+                    onClick={() => onOversight(level)}
+                  >
+                    {OVERSIGHT[level].label}
+                  </button>
+                ))}
+              </div>
+              <p aria-live="polite">{OVERSIGHT[oversight].description}</p>
+            </fieldset>
             <div className="estimate-members">
               <ModelRow
                 model={orchestrator}
@@ -206,7 +243,7 @@ export function PairBridge({
                             {formatRateExact(rates.inputPerM)} input ·{' '}
                             {formatRateExact(rates.cachedInputPerM)} cached ·{' '}
                             {formatRateExact(rates.outputPerM)} output per 1M
-                            tokens.
+                            tokens (about 750,000 English words).
                           </span>
                           {model.footnote && <span>{model.footnote}</span>}
                         </li>

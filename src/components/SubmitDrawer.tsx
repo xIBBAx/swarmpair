@@ -464,7 +464,7 @@ export function SubmitDrawer({
         {isCustomSubAgent && (
           <div className="space-y-3 rounded-xl border border-[#EFEAE0] bg-[#F9F7F0] p-4">
             <div className="font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#6A655C]">
-              Custom Helper AI Prices (USD per 1M Tokens)
+              Custom helper prices per 1M tokens (about 750,000 English words)
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

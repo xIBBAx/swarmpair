@@ -51,7 +51,7 @@ export function RatesFormulaModal({
       <header className="studio-heading">
         <div>
           <h2 id="rates-formula-title">Rate sheet</h2>
-          <p>US dollars per million text tokens · December 9, 2026</p>
+          <p>USD / 1M tokens · about 750,000 English words · December 9, 2026</p>
         </div>
         <button
           className="icon-control"

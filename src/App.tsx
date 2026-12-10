@@ -19,10 +19,20 @@ import {
   calculateModelBreakdown,
   calculatePairingEconomics,
   formatUsd,
+  costComparison,
 } from './lib/economics';
 import { readPairLink, makePairLink } from './lib/pairLink';
-import { ArrowDownRight, List, Rows3 } from 'lucide-react';
+import { ArrowDownRight, ChevronDown, List, Rows3 } from 'lucide-react';
 import { PairingLabHero } from './components/PairingLabHero';
+import { RoleBot } from './components/BotConsole';
+import { RunTools } from './components/RunTools';
+import {
+  LENSES,
+  type BotReaction,
+  type Oversight,
+  type WorkLens,
+} from './data/workbench';
+import './workbench.css';
 import { Header } from './components/Header';
 import { OrchestratorTabs } from './components/OrchestratorTabs';
 import { PairBridge } from './components/PairBridge';
@@ -70,7 +80,21 @@ export function App() {
   const [assumptions, setAssumptions] = useState<WorkloadAssumptions>({
     ...(shared?.assumptions ?? DEFAULT_ASSUMPTIONS),
   });
+  const [oversight, setOversight] = useState<Oversight>(
+    shared?.oversight ?? 'balanced',
+  );
+  const [lens, setLens] = useState<WorkLens>('All work');
+  const [feedback, setFeedback] = useState<{
+    kind: NonNullable<BotReaction>;
+  } | null>(null);
+  const reactBots = (kind: NonNullable<BotReaction>) => setFeedback({ kind });
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = window.setTimeout(() => setFeedback(null), 850);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
   const [selectedHarness, setSelectedHarness] = useState<string>('All');
+  const [helpersExpanded, setHelpersExpanded] = useState(true);
   const [helperView, setHelperView] = useState<'list' | 'table'>('list');
   const [sortBy, setSortBy] = useState<GridSortOption>('cost');
 
@@ -84,7 +108,14 @@ export function App() {
     readJsonStorage(STORAGE_CUSTOM_SKILLS_KEY, {}),
   );
   const [localPairings, setLocalPairings] = useState<PairingEntry[]>(() =>
-    readJsonStorage(STORAGE_LOCAL_PAIRINGS_KEY, []),
+    readJsonStorage<PairingEntry[]>(STORAGE_LOCAL_PAIRINGS_KEY, []).map(
+      (pair) => ({
+        ...pair,
+        harnesses: pair.harnesses.map((name) =>
+          name === 'Roo / Cline' ? 'Cline' : name,
+        ),
+      }),
+    ),
   );
 
   // Explicit click-only selection for PairBridge (never changes on hover)
@@ -278,9 +309,12 @@ export function App() {
     );
   }, [enrichedPairings, inspectedPairingId]);
 
-  const shareCardTopPairings = enrichedPairings.slice(0, 3);
+  const shareCardTopPairings = useMemo(
+    () => enrichedPairings.slice(0, 3),
+    [enrichedPairings],
+  );
   const shareUrl = selectedPairing
-    ? makePairLink(selectedPairing.pairing.id, assumptions)
+    ? makePairLink(selectedPairing.pairing.id, assumptions, oversight)
     : null;
 
   const hasLocalState =
@@ -296,6 +330,7 @@ export function App() {
   };
 
   const handleTogglePairVote = (pairingId: string) => {
+    reactBots(votedPairs[pairingId] ? 'check' : 'heart');
     setVotedPairs((prev) => ({
       ...prev,
       [pairingId]: !prev[pairingId],
@@ -303,6 +338,7 @@ export function App() {
   };
 
   const handleToggleSkillVote = (pairingId: string, skillId: string) => {
+    reactBots('check');
     const key = `${pairingId}::${skillId}`;
     setVotedSkills((prev) => ({
       ...prev,
@@ -382,7 +418,12 @@ export function App() {
       <main className="site-width">
         <PairingLabHero
           mainShare={Math.round(assumptions.orchestratorShare * 100)}
-          hasHelper={Boolean(selectedPairing)}
+          main={activeOrchestrator}
+          pair={selectedPairing}
+          oversight={oversight}
+          onOversight={setOversight}
+          reaction={feedback?.kind ?? null}
+          onReaction={reactBots}
         />
         {statusNotice && (
           <div
@@ -403,6 +444,8 @@ export function App() {
         <OrchestratorTabs
           orchestrators={ORCHESTRATOR_MODELS}
           activeId={activeOrchestrator.id}
+          paired={Boolean(selectedPairing)}
+          reaction={feedback?.kind ?? null}
           onSelect={handleSelectOrchestrator}
         />
 
@@ -410,78 +453,123 @@ export function App() {
           <div className="helper-library" id="helpers">
             <div className="helper-heading">
               <div className="step-heading">
-                <img
-                  className="role-portrait"
-                  src="/models/helper.webp"
-                  alt=""
-                  width="50"
-                  height="50"
+                <RoleBot
+                  role="helper"
+                  model={selectedPairing?.subAgent}
+                  paired={Boolean(selectedPairing) && helpersExpanded}
+                  reaction={feedback?.kind}
                 />
-                <h2>Choose a helper</h2>
+                <h2>
+                  <button
+                    className="step-disclosure"
+                    aria-controls="helper-options"
+                    aria-expanded={helpersExpanded}
+                    onClick={() => setHelpersExpanded(!helpersExpanded)}
+                  >
+                    Choose a helper <ChevronDown size={15} />
+                  </button>
+                </h2>
               </div>
               <span className="helper-count">
                 {enrichedPairings.length} available
               </span>
             </div>
-            <div className="library-toolbar">
-              <GridUtilityBar
-                selectedHarness={selectedHarness}
-                sortBy={sortBy}
-                onChangeHarness={setSelectedHarness}
-                onChangeSort={setSortBy}
-              />
+            <div id="helper-options" hidden={!helpersExpanded}>
+              <div className="library-toolbar">
+                <GridUtilityBar
+                  selectedHarness={selectedHarness}
+                  sortBy={sortBy}
+                  onChangeHarness={setSelectedHarness}
+                  onChangeSort={setSortBy}
+                />
 
-              <div
-                className="view-switch segmented"
-                role="group"
-                aria-label="Helper layout"
-              >
-                <button
-                  aria-pressed={helperView === 'list'}
-                  onClick={() => setHelperView('list')}
-                  aria-label="List view"
-                  title="List view"
+                <div
+                  className="view-switch segmented"
+                  role="group"
+                  aria-label="Helper layout"
                 >
-                  <List size={14} />
-                </button>
-                <button
-                  aria-pressed={helperView === 'table'}
-                  onClick={() => setHelperView('table')}
-                  aria-label="Table view"
-                  title="Table view"
-                >
-                  <Rows3 size={15} />
-                </button>
+                  <button
+                    aria-pressed={helperView === 'list'}
+                    onClick={() => setHelperView('list')}
+                    aria-label="List view"
+                    title="List view"
+                  >
+                    <List size={14} />
+                  </button>
+                  <button
+                    aria-pressed={helperView === 'table'}
+                    onClick={() => setHelperView('table')}
+                    aria-label="Table view"
+                    title="Table view"
+                  >
+                    <Rows3 size={15} />
+                  </button>
+                </div>
               </div>
+              <div
+                className="lens-bar choice-pills"
+                role="group"
+                aria-label="Highlight helpers by task"
+              >
+                {LENSES.map((value) => (
+                  <button
+                    key={value}
+                    aria-pressed={lens === value}
+                    onClick={() => setLens(value)}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </div>
+              <SubAgentGrid
+                lens={lens}
+                view={helperView}
+                orchestrator={activeOrchestrator}
+                pairings={enrichedPairings}
+                selectedPairingId={selectedPairing?.pairing.id ?? null}
+                selectedHarness={selectedHarness}
+                onSelectPairing={setSelectedPairingId}
+                onToggleVote={handleTogglePairVote}
+                onInspectPairing={(id) => {
+                  setSelectedPairingId(id);
+                  setInspectedPairingId(id);
+                }}
+                onOpenSubmitDrawer={() => setSubmitDrawerOpen(true)}
+                onResetHarnessFilter={() => setSelectedHarness('All')}
+              />
             </div>
-            <SubAgentGrid
-              view={helperView}
-              orchestrator={activeOrchestrator}
-              pairings={enrichedPairings}
-              selectedPairingId={selectedPairing?.pairing.id ?? null}
-              selectedHarness={selectedHarness}
-              onSelectPairing={setSelectedPairingId}
-              onToggleVote={handleTogglePairVote}
-              onInspectPairing={(id) => {
-                setSelectedPairingId(id);
-                setInspectedPairingId(id);
-              }}
-              onOpenSubmitDrawer={() => setSubmitDrawerOpen(true)}
-              onResetHarnessFilter={() => setSelectedHarness('All')}
-            />
-
             {selectedPairing && (
               <a className="mobile-estimate-link" href="#estimate">
-                View pair estimate{' '}
+                <span className="mobile-estimate-bots" aria-hidden="true">
+                  <RoleBot
+                    role="main"
+                    model={activeOrchestrator}
+                    paired
+                    reaction={feedback?.kind}
+                  />
+                  <i />
+                  <RoleBot
+                    role="helper"
+                    model={selectedPairing.subAgent}
+                    paired
+                    reaction={feedback?.kind}
+                  />
+                </span>
+                View pair estimate <ArrowDownRight size={14} />
                 <strong>
-                  {formatUsd(selectedPairing.economics.blendedCost)}{' '}
-                  <ArrowDownRight size={15} />
+                  {formatUsd(selectedPairing.economics.blendedCost)} / 1M tokens
+                  <small>
+                    {costComparison(selectedPairing.economics.savingsPct)}
+                  </small>
                 </strong>
               </a>
             )}
           </div>
           <PairBridge
             orchestrator={activeOrchestrator}
+            oversight={oversight}
+            onOversight={setOversight}
+            reaction={feedback?.kind ?? null}
             soloCost={soloBreakdown.effectivePerM}
             selectedPairing={selectedPairing}
             onAdjust={() => setCostTuneOpen(true)}
@@ -493,6 +581,7 @@ export function App() {
           />
         </div>
 
+        <RunTools pair={selectedPairing} />
         <QuietFooter
           assumptions={assumptions}
           selectedHarness={selectedHarness}
@@ -506,6 +595,7 @@ export function App() {
       <PairingInspectorDrawer
         open={inspectedPairing !== null}
         item={inspectedPairing}
+        oversight={oversight}
         assumptions={assumptions}
         votedSkillKeys={votedSkills}
         onClose={() => setInspectedPairingId(null)}
@@ -518,13 +608,19 @@ export function App() {
 
       <CostTuneModal
         open={costTuneOpen}
+        selectedPairing={selectedPairing}
+        oversight={oversight}
+        reaction={feedback?.kind ?? null}
         onClose={() => setCostTuneOpen(false)}
         orchestrator={activeOrchestrator}
         soloCost={soloBreakdown.effectivePerM}
         pairings={enrichedPairings}
         assumptions={assumptions}
         selectedHarness={selectedHarness}
-        onChangeAssumptions={setAssumptions}
+        onChangeAssumptions={(next) => {
+          setAssumptions(next);
+          reactBots('handoff');
+        }}
         onChangeHarness={setSelectedHarness}
         onSelectPairing={(id) => {
           setSelectedPairingId(id);
@@ -544,6 +640,8 @@ export function App() {
         soloCost={soloBreakdown.effectivePerM}
         selectedPairing={selectedPairing}
         shareUrl={shareUrl}
+        oversight={oversight}
+        onExport={() => reactBots('check')}
         topPairings={shareCardTopPairings}
         assumptions={assumptions}
       />

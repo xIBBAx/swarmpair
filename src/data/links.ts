@@ -78,6 +78,7 @@ export const ARTIFICIAL_ANALYSIS_LINK: ExternalLinkItem = {
 
 export const HARNESS_LINKS: Record<string, ExternalLinkItem[]> = {
   'Claude Code': [
+    { label: 'Claude Code on GitHub', url: 'https://github.com/anthropics/claude-code', toolKey: 'Claude Code' },
     {
       label: 'Claude Code Docs',
       url: 'https://code.claude.com/docs/en/overview',
@@ -87,7 +88,7 @@ export const HARNESS_LINKS: Record<string, ExternalLinkItem[]> = {
   OpenCode: [
     {
       label: 'OpenCode',
-      url: 'https://opencode.ai',
+      url: 'https://github.com/anomalyco/opencode',
       toolKey: 'OpenCode',
     },
   ],
@@ -105,12 +106,7 @@ export const HARNESS_LINKS: Record<string, ExternalLinkItem[]> = {
       toolKey: 'Antigravity',
     },
   ],
-  'Roo / Cline': [
-    {
-      label: 'Roo Code',
-      url: 'https://roocode.com',
-      toolKey: 'Roo Code',
-    },
+  Cline: [
     {
       label: 'Cline',
       url: 'https://github.com/cline/cline',
@@ -125,7 +121,7 @@ export const ALL_HARNESS_LINKS: ExternalLinkItem[] = [
     url: 'https://code.claude.com/docs/en/overview',
     toolKey: 'Claude Code',
   },
-  { label: 'OpenCode', url: 'https://opencode.ai', toolKey: 'OpenCode' },
+  { label: 'OpenCode', url: 'https://github.com/anomalyco/opencode', toolKey: 'OpenCode' },
   {
     label: 'OpenAI Codex CLI',
     url: 'https://github.com/openai/codex',
@@ -136,7 +132,6 @@ export const ALL_HARNESS_LINKS: ExternalLinkItem[] = [
     url: 'https://antigravity.google',
     toolKey: 'Antigravity',
   },
-  { label: 'Roo Code', url: 'https://roocode.com', toolKey: 'Roo Code' },
   {
     label: 'Cline',
     url: 'https://github.com/cline/cline',

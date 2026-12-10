@@ -10,7 +10,13 @@ import {
   PROVIDER_FILL_RULES,
   PROVIDER_LOGO_PATHS,
 } from '../components/ProviderLogo';
-import { formatUsd, WORKLOAD_PROFILES } from './economics';
+import { OVERSIGHT, type Oversight } from '../data/workbench';
+import {
+  costComparison,
+  formatUsd,
+  formatUsdAudit,
+  WORKLOAD_PROFILES,
+} from './economics';
 
 export const CARD_LOGICAL_WIDTH = 1200;
 export const CARD_LOGICAL_HEIGHT = 675;
@@ -46,7 +52,7 @@ interface CardPalette {
 }
 
 const BUTTERMILK_LIGHT: CardPalette = {
-  bg: '#F6F4ED',
+  bg: '#FBF9F2',
   surface: '#FFFFFF',
   tileBg: '#F7F4EC',
   tileBorder: '#EAE4D6',
@@ -67,7 +73,7 @@ const BUTTERMILK_LIGHT: CardPalette = {
 };
 
 const EDITORIAL_INK_DARK: CardPalette = {
-  bg: '#233C31',
+  bg: '#14291E',
   surface: '#203e2d',
   tileBg: '#284835',
   tileBorder: '#32302B',
@@ -92,10 +98,11 @@ export async function loadShareCardAssets(): Promise<HTMLImageElement> {
   brand.src = '/brand/swarmpair.png';
   await Promise.all([
     brand.decode(),
-    document.fonts.load('400 34px "Instrument Serif"'),
-    document.fonts.load('500 17px "DM Sans"'),
-    document.fonts.load('400 11px "IBM Plex Mono"'),
+    document.fonts.load('400 34px "Newsreader"'),
+    document.fonts.load('500 17px "Inter"'),
+    document.fonts.load('400 11px "JetBrains Mono"'),
   ]);
+  await document.fonts.ready;
   return brand;
 }
 
@@ -217,13 +224,13 @@ export function renderShareCardToCanvas(
   ctx.drawImage(brand, padX, topY - 11.5, 117, 23);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.font = '400 11px "IBM Plex Mono", monospace';
+  ctx.font = '400 11px "JetBrains Mono", monospace';
   ctx.fillStyle = p.inkMuted;
   ctx.fillText('DEC 2026', padX + 136, topY);
 
   // Active Main AI compact identity on right
   const mainTag = `Main AI · ${payload.orchestrator.name} (${payload.orchestrator.recommendedEffort})`;
-  ctx.font = '500 12px "DM Sans", sans-serif';
+  ctx.font = '500 12px "Inter", sans-serif';
   const mainTextW = ctx.measureText(mainTag).width;
   const logoSize = 15;
   const rightLogoX = width - padX - mainTextW - logoSize - 8;
@@ -249,7 +256,7 @@ export function renderShareCardToCanvas(
 
   // 3. Universal Editorial Serif Headline
   const headline = `Helper options for ${payload.orchestrator.name}`;
-  ctx.font = '550 36px "DM Sans", sans-serif';
+  ctx.font = '550 36px "Inter", sans-serif';
   ctx.fillStyle = p.ink;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
@@ -258,9 +265,9 @@ export function renderShareCardToCanvas(
   // Plain-English Sub-strip
   const orchPct = Math.round(payload.assumptions.orchestratorShare * 100);
   const subPct = 100 - orchPct;
-  const caption = `${orchPct}% main AI + ${subPct}% helper AI   ·   Main AI alone ${formatUsd(payload.soloCost)} per million tokens`;
+  const caption = `${orchPct}% main AI + ${subPct}% helper AI   ·   Main AI alone ${formatUsd(payload.soloCost)} per million tokens (≈ 750,000 words)`;
 
-  ctx.font = '400 12px "IBM Plex Mono", monospace';
+  ctx.font = '400 12px "JetBrains Mono", monospace';
   ctx.fillStyle = p.inkMuted;
   ctx.textBaseline = 'top';
   ctx.fillText(caption, padX, 132);
@@ -320,13 +327,13 @@ export function renderShareCardToCanvas(
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.font = '500 16.5px "DM Sans", sans-serif';
+    ctx.font = '500 16.5px "Inter", sans-serif';
     ctx.fillStyle = p.ink;
     const nameText = truncateText(ctx, item.subAgent.name, 228);
     ctx.fillText(nameText, leftX, ry + 16);
 
     const nameW = ctx.measureText(nameText).width;
-    ctx.font = '400 10.5px "IBM Plex Mono", monospace';
+    ctx.font = '400 10.5px "JetBrains Mono", monospace';
     ctx.fillStyle = p.inkMuted;
     ctx.fillText(
       truncateText(
@@ -338,7 +345,7 @@ export function renderShareCardToCanvas(
       ry + 20,
     );
 
-    ctx.font = '400 12px "DM Sans", sans-serif';
+    ctx.font = '400 12px "Inter", sans-serif';
     ctx.fillStyle = p.inkSecondary;
     ctx.fillText(
       truncateText(ctx, item.pairing.primaryRole, leftMaxW),
@@ -395,7 +402,7 @@ export function renderShareCardToCanvas(
     );
     ctx.restore();
 
-    ctx.font = '400 10.5px "IBM Plex Mono", monospace';
+    ctx.font = '400 10.5px "JetBrains Mono", monospace';
     ctx.fillStyle = p.inkMuted;
     ctx.fillText(
       `${formatUsd(item.economics.blendedCost)}/1M paired  vs  ${formatUsd(item.economics.soloCost)}/1M alone`,
@@ -424,13 +431,13 @@ export function renderShareCardToCanvas(
     ctx.arc(dotX, uY, 3, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.font = '500 10px "IBM Plex Mono", monospace';
+    ctx.font = '500 10px "JetBrains Mono", monospace';
     ctx.fillStyle = p.honey;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText('STRENGTH', labelX, uY + 0.5);
 
-    ctx.font = '400 13px "DM Sans", sans-serif';
+    ctx.font = '400 13px "Inter", sans-serif';
     ctx.fillStyle = p.ink;
     ctx.fillText(
       truncateText(ctx, item.topUnderrated.label, skillMaxW),
@@ -444,11 +451,11 @@ export function renderShareCardToCanvas(
     ctx.arc(dotX, oY, 3, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.font = '500 10px "IBM Plex Mono", monospace';
+    ctx.font = '500 10px "JetBrains Mono", monospace';
     ctx.fillStyle = p.clay;
     ctx.fillText('WATCH FOR', labelX, oY + 0.5);
 
-    ctx.font = '400 13px "DM Sans", sans-serif';
+    ctx.font = '400 13px "Inter", sans-serif';
     ctx.fillStyle = p.inkSecondary;
     ctx.fillText(
       truncateText(ctx, item.topOverrated.label, skillMaxW),
@@ -473,13 +480,13 @@ export function renderShareCardToCanvas(
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    ctx.font = '500 14.5px "IBM Plex Mono", monospace';
+    ctx.font = '500 14.5px "JetBrains Mono", monospace';
     ctx.fillStyle = isCheaper ? p.botanical : p.clay;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(pillLabel, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
 
-    ctx.font = '400 11px "IBM Plex Mono", monospace';
+    ctx.font = '400 11px "JetBrains Mono", monospace';
     ctx.fillStyle = p.inkMuted;
     ctx.fillText(
       `${formatUsd(item.economics.blendedCost)} / 1M`,
@@ -495,11 +502,11 @@ export function renderShareCardToCanvas(
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = p.ink;
-  ctx.font = '600 16px "DM Sans", sans-serif';
+  ctx.font = '600 16px "Inter", sans-serif';
   ctx.fillText('Workload assumptions', padX + 22, noteY + 23);
   const cachePct = Math.round(payload.assumptions.cacheHitRate * 100);
   const profile = WORKLOAD_PROFILES[payload.assumptions.profile];
-  ctx.font = '400 13px "DM Sans", sans-serif';
+  ctx.font = '400 13px "Inter", sans-serif';
   ctx.fillStyle = p.inkSecondary;
   ctx.fillText(
     `${profile.label} · ${cachePct}% cached input · DeepSeek ${payload.assumptions.deepseekTier} rates`,
@@ -517,7 +524,7 @@ export function renderShareCardToCanvas(
   ctx.stroke();
 
   const footerTextY = 646;
-  ctx.font = '400 11px "IBM Plex Mono", monospace';
+  ctx.font = '400 11px "JetBrains Mono", monospace';
   ctx.fillStyle = p.inkMuted;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
@@ -527,12 +534,49 @@ export function renderShareCardToCanvas(
     footerTextY,
   );
 
-  ctx.font = '400 15px "Instrument Serif", Georgia, serif';
+  ctx.font = '400 15px "Newsreader", Georgia, serif';
   ctx.fillStyle = p.inkSecondary;
   ctx.textAlign = 'right';
   ctx.fillText('swarmpair · ibrahimsultan.com', width - padX, footerTextY);
 
   ctx.restore();
+}
+
+export type CardMode = 'pair' | 'poll';
+
+export function shareHeadline(item: EnrichedPairing, mode: CardMode) {
+  if (mode === 'poll')
+    return `Using ${item.orchestrator.name}? Which fast helper do you pair with it?`;
+  return `I pair ${item.orchestrator.name} + ${item.subAgent.name} — ${costComparison(item.economics.savingsPct).toLowerCase()}.`;
+}
+
+export async function loadConsoleArt(svg: SVGSVGElement) {
+  const blob = new Blob([new XMLSerializer().serializeToString(svg)], {
+    type: 'image/svg+xml;charset=utf-8',
+  });
+  const url = URL.createObjectURL(blob);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return image;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function wrapLines(ctx: CanvasRenderingContext2D, text: string, width: number) {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of text.split(/\s+/)) {
+    const joined = line ? line + ' ' + word : word;
+    if (line && ctx.measureText(joined).width > width) {
+      lines.push(line);
+      line = word;
+    } else line = joined;
+  }
+  if (line) lines.push(line);
+  return lines;
 }
 
 export function renderSelectedCard(
@@ -542,15 +586,20 @@ export function renderSelectedCard(
   theme: ShareCardTheme,
   brand: HTMLImageElement,
   art: HTMLImageElement,
+  mode: CardMode,
+  oversight: Oversight,
 ) {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas is unavailable');
+  const { economics } = item;
   canvas.width = CARD_LOGICAL_WIDTH * CARD_EXPORT_SCALE;
   canvas.height = CARD_LOGICAL_HEIGHT * CARD_EXPORT_SCALE;
   ctx.scale(CARD_EXPORT_SCALE, CARD_EXPORT_SCALE);
-  const palette = theme === 'dark' ? EDITORIAL_INK_DARK : BUTTERMILK_LIGHT;
-  ctx.fillStyle = palette.bg;
-  ctx.fillRect(0, 0, 1200, 675);
+  ctx.textBaseline = 'top';
+  const dark = theme === 'dark';
+  const p = dark ? EDITORIAL_INK_DARK : BUTTERMILK_LIGHT;
+  const lineColor = dark ? '#536958' : '#d1cbbe';
+  const mono = '400 15px "JetBrains Mono", monospace';
 
   function line(
     text: string,
@@ -558,138 +607,137 @@ export function renderSelectedCard(
     y: number,
     font: string,
     color: string,
-    width: number,
+    width = 1100,
   ) {
     ctx!.font = font;
     ctx!.fillStyle = color;
     ctx!.fillText(truncateText(ctx!, text, width), x, y);
   }
-  if (theme === 'dark') {
-    ctx.fillStyle = '#fafaf6';
-    drawRoundedRect(ctx, 43, 24, 173, 42, 5);
+  ctx.fillStyle = p.bg;
+  ctx.fillRect(0, 0, CARD_LOGICAL_WIDTH, CARD_LOGICAL_HEIGHT);
+  if (dark) {
+    ctx.fillStyle = '#fbf9f2';
+    drawRoundedRect(ctx, 44, 21, 167, 37, 4);
     ctx.fill();
   }
-  ctx.drawImage(brand, 52, 29, 156, 31);
-  const mono = '400 15px "IBM Plex Mono", monospace';
-  line('PAIR ESTIMATE  /  DEC 2026', 884, 50, mono, palette.inkSecondary, 285);
-  ctx.strokeStyle = palette.border;
-  ctx.beginPath();
-  ctx.moveTo(50, 81);
-  ctx.lineTo(1150, 81);
-  ctx.stroke();
+  ctx.drawImage(brand, 50, 25, 153, 30);
+  ctx.textAlign = 'right';
+  line('Text cost estimate  /  09 DEC 2026', 1150, 33, mono, p.inkSecondary);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = lineColor;
+  ctx.fillRect(50, 72, 1100, 1);
 
+  const headline = shareHeadline(item, mode);
+  let size = 59;
+  let lines: string[];
+  do {
+    ctx.font = `450 ${size}px Newsreader, Georgia, serif`;
+    lines = wrapLines(ctx, headline, 1096);
+    if (lines.length <= 2) break;
+    size -= 2;
+  } while (size > 27);
+  ctx.fillStyle = p.ink;
+  lines
+    .slice(0, 2)
+    .forEach((text, i) =>
+      ctx.fillText(truncateText(ctx, text, 1096), 49, 93 + i * size * 0.94),
+    );
   const mainShare = Math.round(assumptions.orchestratorShare * 100);
-  const helperEffort =
-    item.pairing.recommendedHelperEffort ?? item.subAgent.recommendedEffort;
-  line(
-    `MAIN AI  /  ${mainShare}% OF TOKENS`,
-    52,
-    133,
-    mono,
-    palette.inkSecondary,
-    555,
-  );
-  line(
-    item.orchestrator.name,
-    50,
-    195,
-    '550 55px "DM Sans", sans-serif',
-    palette.ink,
-    600,
-  );
-  line(
-    `${item.orchestrator.recommendedEffort} effort`,
-    54,
-    230,
-    '400 20px "DM Sans", sans-serif',
-    palette.inkSecondary,
-    538,
-  );
-  line(
-    `HELPER AI  /  ${100 - mainShare}% OF TOKENS`,
-    52,
-    303,
-    mono,
-    palette.inkSecondary,
-    550,
-  );
-  line(
-    item.subAgent.name,
-    50,
-    358,
-    '500 42px "DM Sans", sans-serif',
-    palette.ink,
-    592,
-  );
-  line(
-    `${helperEffort} effort`,
-    54,
-    391,
-    '400 20px "DM Sans", sans-serif',
-    palette.inkSecondary,
-    570,
-  );
 
-  ctx.save();
-  drawRoundedRect(ctx, 673, 109, 477, 311, 12);
-  ctx.clip();
-  ctx.drawImage(art, 673, 106, 477, 318);
-  ctx.restore();
-
-  ctx.fillStyle = theme === 'dark' ? '#315541' : '#e5eddc';
-  drawRoundedRect(ctx, 50, 451, 1100, 129, 12);
+  ctx.fillStyle = dark ? '#203e2d' : '#e8eddf';
+  drawRoundedRect(ctx, 50, 223, 635, 245, 7);
   ctx.fill();
-  line('ESTIMATED PAIRED COST', 76, 485, mono, palette.inkSecondary, 440);
   line(
-    formatUsd(item.economics.blendedCost),
+    `${mainShare}% MAIN  /  ${100 - mainShare}% HELPER`,
     72,
-    551,
-    '550 57px "DM Sans", sans-serif',
-    palette.ink,
-    330,
+    238,
+    mono,
+    p.inkSecondary,
   );
+  ctx.drawImage(art, 74, 266, 586, 183);
+  const x = 715;
   line(
-    'per million tokens',
-    365,
-    546,
-    '400 23px "DM Sans", sans-serif',
-    palette.inkSecondary,
-    268,
+    mode === 'poll' ? 'MY PICK' : 'ESTIMATED PAIR',
+    x,
+    227,
+    mono,
+    p.inkSecondary,
   );
-  const pct = Math.round(Math.abs(item.economics.savingsPct));
-  const delta =
-    pct === 0
-      ? 'About the same cost'
-      : `${pct}% ${item.economics.savingsPct > 0 ? 'less' : 'more'}`;
-  line(delta, 729, 510, '550 33px "DM Sans", sans-serif', palette.ink, 400);
+  line(item.subAgent.name, x, 254, '550 25px Inter, sans-serif', p.ink, 430);
   line(
-    `Main AI alone: ${formatUsd(item.economics.soloCost)} / 1M`,
-    730,
-    544,
-    '400 19px "DM Sans", sans-serif',
-    palette.inkSecondary,
-    390,
+    formatUsdAudit(economics.blendedCost),
+    x,
+    296,
+    '500 54px Inter, sans-serif',
+    p.ink,
+    432,
   );
+  line('/ 1M tokens  ≈  750,000 words', x + 2, 362, mono, p.inkSecondary);
+  line(
+    'Main alone  ' + formatUsdAudit(economics.soloCost),
+    x + 2,
+    397,
+    '450 20px Inter, sans-serif',
+    p.ink,
+  );
+  const delta = economics.savingsUsd < 0 ? ' more' : ' saved';
+  line(
+    `${formatUsdAudit(Math.abs(economics.savingsUsd))}${delta} · ${costComparison(economics.savingsPct, 2)}`,
+    x + 2,
+    428,
+    '550 19px Inter, sans-serif',
+    p.botanical,
+    428,
+  );
+
+  line(
+    OVERSIGHT[oversight].label + '  /  ' + OVERSIGHT[oversight].rule,
+    51,
+    488,
+    '500 21px Inter, sans-serif',
+    p.ink,
+  );
+  ctx.fillStyle = lineColor;
+  ctx.fillRect(50, 529, 1100, 1);
+  for (const [tx, title, note] of [
+    [50, 'STRENGTH', item.topUnderrated.label],
+    [620, 'WATCH FOR', item.topOverrated.label],
+  ] as const) {
+    line(title, tx, 545, mono, p.inkSecondary);
+    ctx.font = '450 20px Inter, sans-serif';
+    const lines = wrapLines(ctx, note, 515);
+    lines
+      .slice(0, 2)
+      .forEach((part, i) =>
+        line(
+          i === 1 && lines.length > 2 ? part + '…' : part,
+          tx,
+          569 + i * 24,
+          '450 20px Inter, sans-serif',
+          p.ink,
+          515,
+        ),
+      );
+  }
+  ctx.fillStyle = lineColor;
+  ctx.fillRect(50, 633, 1100, 1);
   const tier = item.subAgent.offPeakRates
-    ? ` · DeepSeek ${assumptions.deepseekTier}`
+    ? '  ·  DeepSeek ' + assumptions.deepseekTier
     : '';
   line(
-    `${WORKLOAD_PROFILES[assumptions.profile].ratioLabel} · ${Math.round(assumptions.cacheHitRate * 100)}% cached input${tier}`,
-    52,
-    623,
-    mono,
-    palette.inkSecondary,
-    1096,
+    `${WORKLOAD_PROFILES[assumptions.profile].shortLabel} read/write  ·  ${Math.round(assumptions.cacheHitRate * 100)}% cached input${tier}`,
+    50,
+    647,
+    '400 13px "JetBrains Mono", monospace',
+    p.inkSecondary,
   );
+  ctx.textAlign = 'right';
   line(
-    item.subAgent.isCustom
-      ? 'Includes a user-supplied helper rate.'
-      : 'USD · Base text API rates · Equal total tokens in both scenarios.',
-    52,
-    650,
-    '400 15px "DM Sans", sans-serif',
-    palette.inkSecondary,
-    1096,
+    'SwarmPair',
+    1150,
+    646,
+    '500 16px Newsreader, Georgia, serif',
+    p.inkSecondary,
   );
 }
 
@@ -722,7 +770,7 @@ export function buildSuggestedSocialText(
       (item) =>
         `${item.subAgent.name} · ${formatUsd(item.economics.blendedCost)} per million tokens paired · ${item.pairing.recommendedHelperEffort ?? item.subAgent.recommendedEffort} helper effort`,
     ),
-    `Main AI alone: ${formatUsd(solo.economics.soloCost)} per million tokens.`,
+    `Main AI alone: ${formatUsd(solo.economics.soloCost)} per million tokens (about 750,000 English words).`,
     `Token split: ${main}% main / ${100 - main}% helper. ${WORKLOAD_PROFILES[assumptions.profile].ratioLabel}, ${Math.round(assumptions.cacheHitRate * 100)}% cached input.`,
     ...(items.some((item) => item.subAgent.offPeakRates)
       ? [`DeepSeek ${assumptions.deepseekTier} rates.`]

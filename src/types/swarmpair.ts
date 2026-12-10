@@ -22,7 +22,7 @@ export type HarnessId =
   | 'OpenCode'
   | 'Codex CLI'
   | 'Antigravity'
-  | 'Roo / Cline';
+  | 'Cline';
 
 export type PairingStatus = 'seeded_draft' | 'community_cited' | 'community_local';
 

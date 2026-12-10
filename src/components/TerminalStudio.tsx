@@ -6,6 +6,8 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
+import { BotScreen, type BotFace } from './BotConsole';
+import type { BotReaction } from '../data/workbench';
 import viewerUrl from '@google/model-viewer/dist/model-viewer.min.js?url';
 
 type Phase =
@@ -78,9 +80,25 @@ function frame(viewer: OrbitViewer, key: keyof typeof views) {
 export function TerminalStudio({
   mainShare,
   hasHelper,
+  mainName,
+  helperName,
+  mainFace,
+  helperFace,
+  reaction,
+  checkpoint,
+  checkpointBusy,
+  onCheckpoint,
 }: {
   mainShare: number;
   hasHelper: boolean;
+  mainName: string;
+  helperName?: string;
+  mainFace?: BotFace;
+  helperFace?: BotFace;
+  reaction: BotReaction;
+  checkpoint: string;
+  checkpointBusy: boolean;
+  onCheckpoint: () => void;
 }) {
   const [phase, setPhase] = useState<Phase>('poster');
   const [subject, setSubject] = useState<Subject>('pair');
@@ -257,6 +275,67 @@ export function TerminalStudio({
             fetchPriority="high"
             alt="An ivory planning computer connected by a coiled cable to its smaller green helper."
           />
+          {phase === 'poster' && hasHelper && (
+            <svg
+              className="poster-telemetry"
+              viewBox="0 0 560 362"
+              aria-hidden="true"
+            >
+              <g key={mainName}>
+                <circle
+                  className="poster-pilot"
+                  cx="180.4"
+                  cy="13.5"
+                  r="3"
+                  fill="#e9d9a7"
+                  opacity={mainShare / 68}
+                />
+              </g>
+              {mainFace || reaction === 'heart' || reaction === 'check' ? (
+                <>
+                  <g transform="matrix(1 .22 0 1 122 117)">
+                    <rect width="112" height="63" rx="5" fill="#21332a" />
+                    <g transform="translate(30 11) scale(2)">
+                      <BotScreen
+                        role="main"
+                        face={
+                          reaction === 'heart' || reaction === 'check'
+                            ? reaction
+                            : (mainFace ?? 'ready')
+                        }
+                      />
+                    </g>
+                  </g>
+                  <g transform="matrix(1 .065 0 1 333 238)">
+                    <rect width="88" height="39" rx="4" fill="#21332a" />
+                    <g transform="translate(24 5) scale(1.5)">
+                      <BotScreen
+                        role="helper"
+                        face={
+                          reaction === 'heart' || reaction === 'check'
+                            ? reaction
+                            : (helperFace ?? 'ready')
+                        }
+                      />
+                    </g>
+                  </g>
+                </>
+              ) : (
+                <g
+                  key={helperName}
+                  className="poster-cursor"
+                  style={{ animationDuration: 300 + mainShare * 5 + 'ms' }}
+                >
+                  <path
+                    d="m386 266 17 1"
+                    fill="none"
+                    stroke="#d6e5b9"
+                    strokeWidth="2"
+                  />
+                </g>
+              )}
+            </svg>
+          )}
           <div className="model-mount" ref={mount} inert={!live} />
         </div>
         <div
@@ -275,6 +354,17 @@ export function TerminalStudio({
             <ChevronRight size={14} />
           </button>
         </div>
+        {!live && hasHelper && (
+          <button
+            className="photo-checkpoint"
+            disabled={checkpointBusy}
+            onClick={onCheckpoint}
+            aria-label={checkpoint + ' · try the handoff'}
+          >
+            <i />
+            {checkpoint}
+          </button>
+        )}
         {live && <span className="orbit-hint">{roleCaption[subject]}</span>}
         {phase === 'unavailable' && (
           <span className="viewer-message" role="status">
@@ -302,10 +392,12 @@ export function TerminalStudio({
         ) : (
           <div className="stage-legend" aria-label="Token split">
             <span>
-              <i /> Main{hasHelper && <b>{mainShare}%</b>}
+              <i /> Main <small>{mainName}</small>
+              {hasHelper && <b>{mainShare}%</b>}
             </span>
             <span>
-              <i /> Helper{hasHelper && <b>{100 - mainShare}%</b>}
+              <i /> Helper <small>{helperName ?? 'Standby'}</small>
+              {hasHelper && <b>{100 - mainShare}%</b>}
             </span>
           </div>
         )}

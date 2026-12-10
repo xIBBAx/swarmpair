@@ -11,6 +11,7 @@ test('a comparison link restores a selected helper outside the shortlist', async
   const helper = await page.locator('.estimate-model p').last().innerText();
   await page.getByRole('slider', { name: /Token split/ }).press('End');
   const price = await page.locator('.estimate-totals strong').innerText();
+  await page.getByRole('button', { name: 'Light touch', exact: true }).click();
   await page.getByRole('button', { name: 'Share pair' }).click();
   const studio = page.getByRole('dialog', { name: 'Share your comparison' });
   await expect(studio.getByRole('img')).toHaveAccessibleName(
@@ -28,16 +29,19 @@ test('a comparison link restores a selected helper outside the shortlist', async
     );
     await expect(restored.locator('.estimate-totals strong')).toHaveText(price);
     await expect(
+      restored.getByRole('button', { name: 'Light touch', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(
       restored.getByRole('slider', { name: /Token split/ }),
     ).toHaveValue('50');
   } finally {
     await recipient.close();
   }
-  await studio.getByRole('button', { name: /Shortlist/ }).click();
+  await studio.getByRole('button', { name: 'Ask Community Poll' }).click();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Share pair' }).click();
   await expect(
-    studio.getByRole('button', { name: 'Selected pair' }),
+    studio.getByRole('button', { name: 'Share My Pair' }),
   ).toHaveAttribute('aria-pressed', 'true');
 });
 

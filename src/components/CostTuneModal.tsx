@@ -9,7 +9,14 @@ import { WorkloadControls } from './WorkloadControls';
 import { CostComparisonChart } from './CostComparisonChart';
 import { ProviderLogo } from './ProviderLogo';
 
+import { BotConsole } from './BotConsole';
+import type { BotReaction, Oversight } from '../data/workbench';
+import { formatUsd } from '../lib/economics';
+
 interface CostTuneModalProps {
+  selectedPairing: EnrichedPairing | null;
+  oversight: Oversight;
+  reaction: BotReaction;
   open: boolean;
   onClose: () => void;
   orchestrator: ModelSpec;
@@ -28,6 +35,9 @@ export function CostTuneModal({
   orchestrator,
   soloCost,
   pairings,
+  selectedPairing,
+  oversight,
+  reaction,
   assumptions,
   selectedHarness,
   onChangeAssumptions,
@@ -48,7 +58,9 @@ export function CostTuneModal({
     }
   }, [open]);
 
-  const isPointerOutside = (e: React.PointerEvent<HTMLDialogElement>): boolean => {
+  const isPointerOutside = (
+    e: React.PointerEvent<HTMLDialogElement>,
+  ): boolean => {
     const dialog = dialogRef.current;
     if (!dialog) return false;
     const rect = dialog.getBoundingClientRect();
@@ -87,7 +99,8 @@ export function CostTuneModal({
               Adjust workload
             </h1>
             <p className="mt-0.5 text-[12px] text-[#6A655C]">
-              Choose how the two models share the work. Your cost estimate updates as you go.
+              Choose how the two models share the work. Your cost estimate
+              updates as you go.
             </p>
           </div>
         </div>
@@ -103,6 +116,25 @@ export function CostTuneModal({
       </div>
 
       <div className="editorial-scroll overflow-y-auto bg-[#FBF9F2] p-6">
+        {selectedPairing && (
+          <div className="tune-console">
+            <BotConsole
+              main={orchestrator}
+              helper={selectedPairing.subAgent}
+              mainShare={Math.round(assumptions.orchestratorShare * 100)}
+              oversight={oversight}
+              reaction={reaction}
+              paper
+            />
+            <span>
+              <strong>
+                {formatUsd(selectedPairing.economics.blendedCost)}
+              </strong>{' '}
+              / 1M tokens
+              <br />≈ 750,000 English words
+            </span>
+          </div>
+        )}
         <WorkloadControls
           assumptions={assumptions}
           selectedHarness={selectedHarness}

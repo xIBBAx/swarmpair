@@ -27,6 +27,7 @@ export function Header({
         <Brand />
         <nav aria-label="Main navigation" className="main-nav">
           <a href="#workbench">Workbench</a>
+          <a href="#run-tools">Run your pair</a>
           <button onClick={onOpenRates}>Rate sheet</button>
         </nav>
         <div className="header-actions">

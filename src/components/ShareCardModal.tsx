@@ -6,12 +6,17 @@ import type {
   ShareCardTheme,
   WorkloadAssumptions,
 } from '../types/swarmpair';
+import { OVERSIGHT, type Oversight } from '../data/workbench';
+import { BotConsole, RoleBot } from './BotConsole';
 import {
   buildSuggestedSocialText,
   downloadShareCardPng,
+  loadConsoleArt,
   loadShareCardAssets,
   renderSelectedCard,
   renderShareCardToCanvas,
+  shareHeadline,
+  type CardMode,
 } from '../lib/cardExporter';
 
 interface ShareCardModalProps {
@@ -23,6 +28,8 @@ interface ShareCardModalProps {
   selectedPairing: EnrichedPairing | null;
   shareUrl: string | null;
   assumptions: WorkloadAssumptions;
+  oversight: Oversight;
+  onExport: () => void;
 }
 
 export function ShareCardModal({
@@ -34,11 +41,14 @@ export function ShareCardModal({
   selectedPairing,
   shareUrl,
   assumptions,
+  oversight,
+  onExport,
 }: ShareCardModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const svg = useRef<SVGSVGElement>(null);
   const [theme, setTheme] = useState<ShareCardTheme>('light');
-  const [scope, setScope] = useState<'pair' | 'list'>('pair');
+  const [mode, setMode] = useState<CardMode>('pair');
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState('');
   const [manualCopy, setManualCopy] = useState('');
@@ -46,25 +56,20 @@ export function ShareCardModal({
 
   useEffect(() => {
     if (open && !dialog.current?.open) {
-      setScope('pair');
+      setMode('pair');
       dialog.current?.showModal();
     } else if (!open && dialog.current?.open) dialog.current.close();
   }, [open]);
+
   useEffect(() => {
-    if (!open || !selectedPairing) return;
+    if (!open || !selectedPairing || !svg.current) return;
     let stale = false;
     setReady(false);
     setNotice('');
     setManualCopy('');
-    async function paint() {
-      const brand = await loadShareCardAssets();
-      const art = new Image();
-      if (scope === 'pair') {
-        art.src = '/models/cutaway.webp';
-        await art.decode();
-      }
-      if (stale || !canvas.current || !selectedPairing) return;
-      if (scope === 'pair')
+    Promise.all([loadShareCardAssets(), loadConsoleArt(svg.current)])
+      .then(([brand, art]) => {
+        if (stale || !canvas.current) return;
         renderSelectedCard(
           canvas.current,
           selectedPairing,
@@ -72,32 +77,18 @@ export function ShareCardModal({
           theme,
           brand,
           art,
+          mode,
+          oversight,
         );
-      else
-        renderShareCardToCanvas(
-          canvas.current,
-          { orchestrator, soloCost, assumptions, theme, topPairings },
-          brand,
-        );
-      setReady(true);
-    }
-    void paint().catch(() => {
-      if (!stale) setNotice('The preview could not load.');
-    });
+        setReady(true);
+      })
+      .catch(() => {
+        if (!stale) setNotice('The preview could not load.');
+      });
     return () => {
       stale = true;
     };
-  }, [
-    open,
-    scope,
-    theme,
-    selectedPairing,
-    assumptions,
-    orchestrator,
-    soloCost,
-    topPairings,
-    retry,
-  ]);
+  }, [open, mode, theme, selectedPairing, assumptions, oversight, retry]);
 
   async function copy(text: string, success: string) {
     try {
@@ -109,29 +100,44 @@ export function ShareCardModal({
       setNotice('Select and copy the text below.');
     }
   }
-  async function download() {
+
+  async function download(shortlist = false) {
     if (!canvas.current || !ready || !selectedPairing) return;
     try {
-      const id =
-        scope === 'pair'
-          ? selectedPairing.pairing.id
-          : orchestrator.id + '-shortlist';
-      await downloadShareCardPng(
-        canvas.current,
-        `swarmpair-${id}-${theme}.png`,
-      );
+      let source = canvas.current;
+      let id = selectedPairing.pairing.id + '-' + mode;
+      if (shortlist) {
+        source = document.createElement('canvas');
+        const brand = await loadShareCardAssets();
+        renderShareCardToCanvas(
+          source,
+          { orchestrator, soloCost, assumptions, theme, topPairings },
+          brand,
+        );
+        id = orchestrator.id + '-shortlist';
+      }
+      await downloadShareCardPng(source, `swarmpair-${id}-${theme}.png`);
       setNotice('PNG downloaded.');
+      onExport();
     } catch {
       setNotice('Download failed. Please try again.');
     }
   }
+
   const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(
     window.location.hostname,
   );
-  const text = buildSuggestedSocialText(
-    scope === 'pair' && selectedPairing ? [selectedPairing] : topPairings,
-    assumptions,
-  );
+  const headline = selectedPairing ? shareHeadline(selectedPairing, mode) : '';
+  const text =
+    selectedPairing &&
+    [
+      headline,
+      OVERSIGHT[oversight].rule,
+      buildSuggestedSocialText([selectedPairing], assumptions),
+      'Strength: ' + selectedPairing.topUnderrated.label,
+      'Watch for: ' + selectedPairing.topOverrated.label,
+    ].join('\n');
+
   return (
     <dialog
       ref={dialog}
@@ -139,26 +145,22 @@ export function ShareCardModal({
       aria-labelledby="share-card-title"
       onClose={onClose}
       onClick={(event) => {
-        if (event.target === dialog.current) {
-          const r = dialog.current.getBoundingClientRect();
-          if (
-            event.clientX < r.left ||
-            event.clientX > r.right ||
-            event.clientY < r.top ||
-            event.clientY > r.bottom
-          )
-            onClose();
-        }
+        if (event.target !== dialog.current) return;
+        const r = dialog.current.getBoundingClientRect();
+        if (
+          event.clientX < r.left ||
+          event.clientX > r.right ||
+          event.clientY < r.top ||
+          event.clientY > r.bottom
+        )
+          onClose();
       }}
     >
       <header className="studio-heading">
         <div>
           <h2 id="share-card-title">Share your comparison</h2>
           <p>
-            {orchestrator.name}
-            {scope === 'pair' && selectedPairing
-              ? ' + ' + selectedPairing.subAgent.name
-              : ' · ' + topPairings.length + ' shortlisted helpers'}
+            {orchestrator.name} + {selectedPairing?.subAgent.name}
           </p>
         </div>
         <button
@@ -173,16 +175,16 @@ export function ShareCardModal({
         <div className="studio-tools">
           <div className="segmented" role="group" aria-label="Card content">
             <button
-              aria-pressed={scope === 'pair'}
-              onClick={() => setScope('pair')}
+              aria-pressed={mode === 'pair'}
+              onClick={() => setMode('pair')}
             >
-              Selected pair
+              Share My Pair
             </button>
             <button
-              aria-pressed={scope === 'list'}
-              onClick={() => setScope('list')}
+              aria-pressed={mode === 'poll'}
+              onClick={() => setMode('poll')}
             >
-              Shortlist ({topPairings.length})
+              Ask Community Poll
             </button>
           </div>
           <div
@@ -197,31 +199,38 @@ export function ShareCardModal({
                 onClick={() => setTheme(t)}
               >
                 <i className={'theme-swatch ' + t} />
-                {t === 'light' ? 'Paper' : 'Ink'}
+                {t === 'light' ? 'Buttermilk Light' : 'Forest Ink Dark'}
               </button>
             ))}
           </div>
         </div>
+        {selectedPairing && (
+          <div hidden aria-hidden="true">
+            <BotConsole
+              svgRef={svg}
+              main={orchestrator}
+              helper={selectedPairing.subAgent}
+              mainShare={Math.round(100 * assumptions.orchestratorShare)}
+              oversight={oversight}
+              paper={theme === 'light'}
+              exportArt
+            />
+          </div>
+        )}
         <canvas
           ref={canvas}
           width="2400"
           height="1350"
           className="studio-preview"
-          aria-label={
-            scope === 'pair'
-              ? `Share card for ${selectedPairing?.subAgent.name} and ${orchestrator.name}`
-              : `Shortlist for ${orchestrator.name}`
-          }
+          aria-label={headline + ' ' + (selectedPairing?.subAgent.name ?? '')}
           role="img"
         />
         <p className="share-caption">
-          {scope === 'list'
-            ? 'Up to three helpers from the current filters and sort order.'
-            : localHost
-              ? 'This preview runs on your computer. The PNG can be shared anywhere.'
-              : !shareUrl
-                ? 'This custom pair lives in your browser. Share the image or summary.'
-                : 'A comparison link opens this pair with the same workload settings.'}
+          {localHost
+            ? 'This preview runs on your computer. Share the PNG anywhere.'
+            : !shareUrl
+              ? 'This custom pair lives in your browser. Share the image or summary.'
+              : 'A comparison link restores the pair, workload, and human checkpoints.'}
         </p>
         {manualCopy && (
           <textarea
@@ -232,18 +241,33 @@ export function ShareCardModal({
             onFocus={(e) => e.currentTarget.select()}
           />
         )}
-        <div className="studio-notice" role="status">
-          {notice}
-          {!ready && notice && (
-            <button onClick={() => setRetry((n) => n + 1)}>
-              Retry preview
-            </button>
-          )}
+        <div className="share-status-row">
+          <div className="studio-notice" role="status">
+            {notice === 'PNG downloaded.' && (
+              <span className="export-receipt" aria-hidden="true">
+                <RoleBot role="main" paired reaction="check" />
+                <RoleBot role="helper" paired reaction="check" />
+              </span>
+            )}
+            {notice}
+            {!ready && notice && (
+              <button onClick={() => setRetry((n) => n + 1)}>
+                Retry preview
+              </button>
+            )}
+          </div>
+          <button
+            className="shortlist-download"
+            disabled={!ready}
+            onClick={() => download(true)}
+          >
+            Download shortlist ({topPairings.length})
+          </button>
         </div>
       </div>
       <footer className="studio-footer">
         <div>
-          {scope === 'pair' && shareUrl && (
+          {shareUrl && (
             <button
               className="action outline-action"
               onClick={() => copy(shareUrl, 'Comparison link copied.')}
@@ -254,7 +278,7 @@ export function ShareCardModal({
           )}
           <button
             className="action outline-action"
-            onClick={() => copy(text, 'Summary copied.')}
+            onClick={() => text && copy(text, 'Summary copied.')}
           >
             <Copy size={14} />
             Copy summary
@@ -262,7 +286,7 @@ export function ShareCardModal({
         </div>
         <button
           className="action dark-action"
-          onClick={download}
+          onClick={() => download()}
           disabled={!ready}
         >
           {notice === 'PNG downloaded.' ? (

@@ -1531,11 +1531,11 @@ dialog .editorial-scroll {
 
 /* Workbench surfaces and spacing */
 :root {
-  --page: #f6f4ed;
+  --page: #fbf9f2;
   --ink: #222820;
   --green: #24573d;
   --muted: #555d51;
-  --line: #cccfc1;
+  --line: #d5d0c3;
 }
 .site-header {
   background: var(--page);
@@ -1677,7 +1677,7 @@ dialog .editorial-scroll {
   border-style: solid;
 }
 .estimate-panel {
-  background: #233c31;
+  background: #14291e;
   border-radius: 4px;
   padding: 20px 22px;
 }
