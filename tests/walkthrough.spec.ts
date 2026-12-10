@@ -8,7 +8,7 @@ test('the walkthrough follows a real handoff, model choices, price and usable pr
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
-  const guide = page.getByRole('complementary', { name: 'Site walkthrough' });
+  const guide = page.getByRole('region', { name: 'Site walkthrough' });
   await expect(guide).toHaveCount(0);
   await page.getByRole('button', { name: 'Take a walkthrough' }).click();
   await expect(guide).toBeVisible();
@@ -20,7 +20,7 @@ test('the walkthrough follows a real handoff, model choices, price and usable pr
   await expect(guide.locator('#walk-hint')).toContainText('mark it reviewed');
   await page.getByRole('button', { name: 'Mark the example reviewed' }).click();
   await expect(guide.locator('#walk-hint')).toContainText('You reviewed');
-  const next = guide.getByRole('button', { name: 'Next', exact: true });
+  const next = guide.locator('.walk-actions .button.primary');
   await next.click();
   await page.getByRole('button', { name: /GPT-6\.2 Sol/ }).click();
   await expect(guide.locator('#walk-hint')).toContainText('Sol');
@@ -33,6 +33,7 @@ test('the walkthrough follows a real handoff, model choices, price and usable pr
   );
   await next.click();
   const slider = page.locator('#token-split');
+  await expect(slider).toBeVisible();
   await slider.press('End');
   await expect(slider).toHaveValue('100');
   await expect(guide.locator('#walk-hint')).toContainText('both cost');
@@ -43,6 +44,8 @@ test('the walkthrough follows a real handoff, model choices, price and usable pr
   await next.click();
   await expect(page.locator('#starter-goal')).toBeVisible();
   await expect(guide.locator('#walk-hint')).toContainText('Light touch');
+  await page.getByRole('button', { name: 'Use the example task' }).click();
+  await expect(page.locator('#starter-goal')).toHaveValue(/repair day.*Lead with the story/);
   await page.locator('#starter-goal').fill('Compare the workshop feedback.');
   await page.getByRole('button', { name: 'Copy prompt' }).click();
   const prompt = await page.evaluate(() => navigator.clipboard.readText());
@@ -51,7 +54,7 @@ test('the walkthrough follows a real handoff, model choices, price and usable pr
   expect(prompt).toContain('GLM 5.3 Flash');
   expect(prompt).toContain('Bring me the finished work for review.');
   await audit();
-  await guide.getByRole('button', { name: 'Finish', exact: true }).click();
+  await guide.getByRole('button', { name: 'Finish walkthrough', exact: true }).click();
   await expect(guide).toHaveCount(0);
   await expect(page.locator('.starter summary')).toBeFocused();
   await expect(page.locator('#starter-goal')).toHaveValue('Compare the workshop feedback.');
@@ -66,7 +69,10 @@ test('every chapter is reachable without performing a step or covering the contr
   audit,
 }) => {
   await page.goto('/#walkthrough');
-  const guide = page.getByRole('complementary', { name: 'Site walkthrough' });
+  const guide = page.getByRole('region', { name: 'Site walkthrough' });
+  const forward = guide.locator('.walk-actions .primary');
+  await expect(forward).toBeVisible();
+  const anchor = await forward.boundingBox();
   for (const [label, target] of [
     ['Handoff', 'handoff'],
     ['Main AI', 'planner'],
@@ -84,36 +90,55 @@ test('every chapter is reachable without performing a step or covering the contr
     await expect(page.locator('#' + target)).toHaveAttribute('data-guided', 'true');
     await expect(page.locator('[data-guided=true]')).toHaveCount(1);
     const bounds = await page.evaluate((id) => {
-      const dock = document.querySelector('.walkthrough')!.getBoundingClientRect();
+      const dock = document.querySelector('.walk-actions')!.getBoundingClientRect();
       const work = document.querySelector('.workbench-page')!.getBoundingClientRect();
       const target = document.getElementById(id)!.getBoundingClientRect();
       return {
-        boundary: Math.abs(work.bottom - dock.top),
+        overlap:
+          Math.max(0, Math.min(work.right, dock.right) - Math.max(work.left, dock.left)) *
+          Math.max(0, Math.min(work.bottom, dock.bottom) - Math.max(work.top, dock.top)),
         visible: Math.min(work.bottom, target.bottom) - Math.max(work.top, target.top),
         dockBottom: dock.bottom,
         height: innerHeight,
       };
     }, target);
-    expect(bounds.boundary).toBeLessThanOrEqual(1);
+    expect(bounds.overlap).toBeLessThanOrEqual(1);
+    await expect(
+      page.locator(
+        ['#handoff', '#planner', '#helpers', '#estimate', '#run-tools']
+          .map((id) => id + ':visible')
+          .join(','),
+      ),
+    ).toHaveCount(1);
     expect(bounds.visible).toBeGreaterThan(35);
     expect(bounds.dockBottom).toBeLessThanOrEqual(bounds.height + 1);
+    expect(await forward.boundingBox()).toEqual(anchor);
     await checkWidth(page, guide);
     await audit();
   }
   await guide.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(guide.locator('[aria-current=step]')).toHaveText('Estimate');
-  await guide.getByRole('button', { name: 'Exit', exact: true }).click();
+  await guide.getByRole('button', { name: 'Exit walkthrough', exact: true }).click();
   await expect(guide).toHaveCount(0);
   await expect(page.locator('#token-split')).toBeFocused();
   await page.reload();
   await expect(guide).toHaveCount(0);
+  if (page.viewportSize()!.width <= 700) {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.goto('/#walkthrough');
+    await expect(page.locator('#hero-checkpoint')).toBeInViewport({ ratio: 1 });
+    await expect(guide.locator('.walk-actions .primary')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Draft a page', exact: true })).toBeInViewport({
+      ratio: 1,
+    });
+  }
 });
 
 test('keyboard navigation respects real controls and Escape closes an open sheet first', async ({
   page,
 }) => {
   await page.goto('/#walkthrough');
-  const guide = page.getByRole('complementary', { name: 'Site walkthrough' });
+  const guide = page.getByRole('region', { name: 'Site walkthrough' });
   const current = guide.locator('[aria-current=step]');
   await current.focus();
   await page.keyboard.press('ArrowRight');
@@ -134,8 +159,8 @@ test('keyboard navigation respects real controls and Escape closes an open sheet
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(guide).toBeVisible();
   await expect(current).toHaveText('Helper');
-  await guide.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(guide.locator('h2')).toBeFocused();
+  await guide.locator('.walk-actions .button.primary').click();
+  await expect(guide.locator('#walk-title')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(guide.getByRole('button', { name: 'Try this step' })).toBeFocused();
   await page.keyboard.press('Enter');
@@ -148,7 +173,7 @@ test('keyboard navigation respects real controls and Escape closes an open sheet
   await page.keyboard.press('Tab');
   await expect(returnButton).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(guide.locator('h2')).toBeFocused();
+  await expect(guide.locator('#walk-title')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(guide).toHaveCount(0);
   await expect(page.locator('#token-split')).toBeFocused();
@@ -164,16 +189,16 @@ test('an explicitly opened tour preserves shared settings and drafts, including 
   await page.locator('#starter-goal').fill('An existing draft.');
   const local = await page.evaluate(() => JSON.stringify(localStorage));
   await page.getByRole('button', { name: 'Take a walkthrough' }).click();
-  const guide = page.getByRole('complementary', { name: 'Site walkthrough' });
+  const guide = page.getByRole('region', { name: 'Site walkthrough' });
   await expect(guide.locator('#walk-hint')).toContainText('helper handles');
   await guide.getByRole('button', { name: 'Step 5 of 5, Run' }).click();
   await expect(guide.locator('#walk-hint')).toContainText('full task to Muse Ember');
   await expect(page.locator('#starter-goal')).toHaveValue('An existing draft.');
-  await guide.locator('h2').focus();
+  await guide.locator('#walk-title').focus();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(page.locator('#starter-goal')).toBeFocused();
-  await guide.getByRole('button', { name: 'Finish', exact: true }).click();
+  await guide.getByRole('button', { name: 'Finish walkthrough', exact: true }).click();
   await expect(page.locator('#token-split')).toHaveValue('0');
   await expect(
     page.locator('#estimate').getByRole('button', { name: 'Hands-on', exact: true }),
@@ -184,14 +209,14 @@ test('an explicitly opened tour preserves shared settings and drafts, including 
 
 test('an empty helper list has an honest path back to a real estimate', async ({ page, audit }) => {
   await page.goto('/#walkthrough');
-  const guide = page.getByRole('complementary', { name: 'Site walkthrough' });
+  const guide = page.getByRole('region', { name: 'Site walkthrough' });
   await guide.getByRole('button', { name: 'Step 3 of 5, Helper' }).click();
   await page.locator('.refine-helpers summary').click();
   await page.locator('#harness-filter').selectOption('Codex CLI');
   await expect(guide.locator('#walk-hint')).toContainText('no matching helpers');
-  await guide.getByRole('button', { name: 'Next', exact: true }).click();
+  await guide.locator('.walk-actions .button.primary').click();
   await expect(guide.locator('#walk-hint')).toContainText('Select a helper');
-  await guide.getByRole('button', { name: 'Next', exact: true }).click();
+  await guide.locator('.walk-actions .button.primary').click();
   await expect(page.locator('.starter')).toHaveCount(0);
   await expect(guide.locator('#walk-hint')).toContainText('Explore each tool');
   await guide.getByRole('button', { name: 'Step 3 of 5, Helper' }).click();
@@ -202,18 +227,81 @@ test('an empty helper list has an honest path back to a real estimate', async ({
   await audit();
 });
 
-test('page navigation follows the guide and repeated visits do not reopen it', async ({ page }) => {
+test('leaving the focused guide brings back the full workbench', async ({ page }) => {
   await page.goto('/#workbench');
   await page.getByRole('button', { name: 'Take a walkthrough' }).click();
-  const guide = page.getByRole('complementary', { name: 'Site walkthrough' });
-  await page.getByRole('link', { name: 'Build a pair' }).click();
-  await expect(guide.locator('[aria-current=step]')).toHaveText('Main AI');
-  await page.getByRole('link', { name: 'Run your pair', exact: true }).click();
-  await expect(guide.locator('[aria-current=step]')).toHaveText('Run');
-  await page.getByRole('link', { name: 'SwarmPair home', exact: true }).click();
-  await expect(guide.locator('[aria-current=step]')).toHaveText('Handoff');
-  await guide.getByRole('button', { name: 'Exit', exact: true }).click();
+  const guide = page.getByRole('region', { name: 'Site walkthrough' });
+  await expect(page.getByRole('link', { name: 'Build a pair' })).toHaveCount(0);
+  await guide.getByRole('button', { name: 'Step 5 of 5, Run' }).click();
+  await expect(page.getByRole('link', { name: 'OpenCode', exact: true })).toHaveCount(0);
+  await page.locator('.walk-tools summary').click();
+  await expect(page.getByRole('link', { name: 'OpenCode', exact: true })).toBeVisible();
+  await guide.getByRole('link', { name: 'SwarmPair home' }).click();
+  await expect(guide).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Take a walkthrough' })).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Build a pair' })).toBeVisible();
+  expect(new URL(page.url()).hash).toBe('');
   await page.goto('/');
   await expect(guide).toHaveCount(0);
+});
+
+test('chapter transitions can be interrupted and respect reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/#walkthrough');
+  await expect(page.locator('#walk-main')).toBeVisible();
+  await page.evaluate(() => {
+    for (const id of ['walk-main', 'walk-estimate', 'walk-helper']) document.getElementById(id)!.click();
+  });
+  await expect(page.locator('.guided-view')).toHaveAttribute('data-chapter', 'helper');
+  await expect(page.locator('#helpers')).toBeVisible();
+  await page.evaluate(() => {
+    document.getElementById('walk-estimate')!.click();
+    document.querySelector<HTMLButtonElement>('.walk-exit')!.click();
+  });
+  await expect(page.locator('.guided-view')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Take a walkthrough' }).click();
+  await expect(page.locator('.guided-view')).toHaveAttribute('data-chapter', 'handoff');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#walk-estimate').click();
+  await expect(page.locator('#estimate')).toBeVisible();
+  expect(
+    await page
+      .locator('.walk-chapters')
+      .evaluate((el) => getComputedStyle(el, '::after').transitionDuration),
+  ).toBe('0s');
+});
+
+test('the guide works when native view transitions are unavailable', async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(document, 'startViewTransition', { value: undefined }),
+  );
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/#walkthrough');
+  await page.getByRole('button', { name: 'Choose a planner', exact: true }).click();
+  await expect(page.locator('#planner')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Choose your planner.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Step 5 of 5, Run' }).click();
+  await expect(page.locator('#starter-goal')).toBeVisible();
+});
+
+test('the walkthrough loads on demand and warming it never starts it', async ({ page }) => {
+  const guideAssets: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (
+      /\/Walkthrough(?:-[^/]+\.(?:css|js)|\.tsx)$/.test(path) ||
+      path.endsWith('/styles/walkthrough.css')
+    )
+      guideAssets.push(path);
+  });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  expect(guideAssets).toHaveLength(0);
+  const launch = page.getByRole('button', { name: 'Take a walkthrough' });
+  await launch.focus();
+  await expect.poll(() => guideAssets.length).toBeGreaterThan(0);
+  await expect(page.locator('.guided-view')).toHaveCount(0);
+  await launch.press('Enter');
+  await expect(page.locator('#walk-title')).toBeVisible();
+  await expect(page.locator('#handoff')).toBeVisible();
 });

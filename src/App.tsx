@@ -16,9 +16,9 @@ import { readPairLink } from './lib/pairLink';
 import { RunYourPair } from './components/RunYourPair';
 import { QuietFooter } from './components/QuietFooter';
 import { Header } from './components/Header';
-import { Walkthrough, useWalkthrough, type WalkthroughStep } from './components/Walkthrough';
+import { useWalkthrough, type WalkthroughStep, type WalkthroughView } from './lib/walkthrough';
 import { Button } from './components/Controls';
-import { HeroStage } from './components/HeroStage';
+import { HeroStage, type GuidedExample } from './components/HeroStage';
 import { OrchestratorTabs } from './components/OrchestratorTabs';
 import { HelperList, type SortMode } from './components/HelperList';
 import { PairEstimate } from './components/PairEstimate';
@@ -28,15 +28,21 @@ import { ShareCardModal } from './components/ShareCardModal';
 import type {
   ActiveSheet,
   EnrichedPairing,
-  HandoffState,
   ModelSpec,
   PairingEntry,
   WorkloadAssumptions,
 } from './types/swarmpair';
 
-export default function App() {
-  const tour = useWalkthrough();
-  const [guidedHandoff, setGuidedHandoff] = useState<HandoffState | null>(null);
+export default function App({
+  initialView,
+  initialTourFailure,
+}: {
+  initialView?: WalkthroughView;
+  initialTourFailure?: boolean;
+}) {
+  const tour = useWalkthrough(initialView, initialTourFailure);
+  const Walkthrough = tour.View;
+  const [guidedHandoff, setGuidedHandoff] = useState<GuidedExample | null>(null);
   const [shared] = useState(() => readPairLink(location.search));
   const [mainId, setMain] = useState(shared?.pair.orchestratorId ?? DEFAULT_ORCHESTRATOR_ID);
   const [selection, select] = useState(
@@ -140,8 +146,30 @@ export default function App() {
     );
   }
   return (
-    <div className={tour.step ? 'guided-view' : undefined}>
-      <div className="workbench-page" onClick={tour.step ? tour.followPageLink : undefined}>
+    <div
+      className={tour.step ? 'guided-view' : undefined}
+      data-chapter={tour.step ?? undefined}
+      data-walk-direction={tour.step ? tour.direction : undefined}
+      data-native-motion={
+        tour.step && typeof document.startViewTransition === 'function' ? true : undefined
+      }
+      role={tour.step ? 'region' : undefined}
+      aria-label={tour.step ? 'Site walkthrough' : undefined}
+    >
+      {tour.step && Walkthrough && (
+        <Walkthrough
+          step={tour.step}
+          handoff={guidedHandoff?.stage ?? null}
+          onStep={tour.goTo}
+          onEnd={() => tour.end()}
+          onHome={() => tour.end(true)}
+          pair={pair}
+          main={main}
+          assumptions={a}
+          oversight={oversight}
+        />
+      )}
+      <div className="workbench-page">
         <Header onSheet={setSheet} canExport={!!pair} />
         <main>
           <HeroStage
@@ -151,13 +179,15 @@ export default function App() {
             share={Math.round(a.orchestratorShare * 100)}
             oversight={oversight}
             onOversight={chooseReview}
-            onWalkthrough={() => tour.goTo('handoff')}
+            onWalkthrough={tour.open}
+            tourLoadFailed={tour.loadFailed}
             tourStep={tour.step}
             onGuidedHandoff={setGuidedHandoff}
           />
           {returnToWalkthrough('handoff')}
           <div className="site-width workbench" id="workbench">
             <OrchestratorTabs
+              guided={tour.step === 'main'}
               selected={mainId}
               onSelect={(id) => {
                 setMain(id);
@@ -168,6 +198,7 @@ export default function App() {
             {returnToWalkthrough('main')}
             <div className="work-grid">
               <HelperList
+                guided={tour.step === 'helper'}
                 pairs={pairs}
                 selected={pair?.pairing.id}
                 saves={saves}
@@ -194,7 +225,13 @@ export default function App() {
               {returnToWalkthrough('estimate')}
             </div>
           </div>
-          <RunYourPair pair={pair} oversight={oversight} mainShare={a.orchestratorShare} />
+          <RunYourPair
+            pair={pair}
+            oversight={oversight}
+            mainShare={a.orchestratorShare}
+            exampleGoal={tour.step === 'run' ? guidedHandoff?.goal : undefined}
+            guided={tour.step === 'run'}
+          />
           {returnToWalkthrough('run')}
         </main>
         <QuietFooter
@@ -203,18 +240,6 @@ export default function App() {
           onRates={openRates}
         />
       </div>
-      {tour.step && (
-        <Walkthrough
-          step={tour.step}
-          handoff={guidedHandoff}
-          onStep={tour.goTo}
-          onEnd={tour.end}
-          pair={pair}
-          main={main}
-          assumptions={a}
-          oversight={oversight}
-        />
-      )}
       <ModalSheets
         sheet={sheet}
         pair={pair}

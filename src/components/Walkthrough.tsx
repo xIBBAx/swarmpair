@@ -1,143 +1,19 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { ArrowRight, ArrowLeft, Check } from 'lucide-preact';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { ArrowRight, ArrowLeft, Check, X } from 'lucide-preact';
+import { chapters, focusControl, type WalkthroughStep } from '../lib/walkthrough';
+import '../styles/walkthrough.css';
+import { Brand } from './Header';
 import { OVERSIGHT, type Oversight } from '../data/workbench';
 import { calculateModelBreakdown, deltaLabel, formatUsd } from '../lib/economics';
 import type { EnrichedPairing, HandoffState, ModelSpec, WorkloadAssumptions } from '../types/swarmpair';
 import { Button } from './Controls';
-
-const chapters = [
-  {
-    id: 'handoff',
-    label: 'Handoff',
-    title: 'Try the handoff',
-    target: 'handoff',
-    control: '.brass-gate:not(:disabled), .scenarios button:not(:disabled)',
-  },
-  {
-    id: 'main',
-    label: 'Main AI',
-    title: 'Choose who plans',
-    target: 'planner',
-    control: 'button[aria-pressed="true"]',
-  },
-  {
-    id: 'helper',
-    label: 'Helper',
-    title: 'Give the helper a job',
-    target: 'helpers',
-    control: '.helper-row[data-selected="true"] .choose-helper, .empty button',
-  },
-  {
-    id: 'estimate',
-    label: 'Estimate',
-    title: 'Set the split and your checkpoints',
-    target: 'estimate',
-    control: '#token-split',
-  },
-  {
-    id: 'run',
-    label: 'Run',
-    title: 'Take your pair into a tool',
-    target: 'run-tools',
-    control: '.starter summary, .tool-track a',
-  },
-] as const;
-export type WalkthroughStep = (typeof chapters)[number]['id'];
-type Chapter = (typeof chapters)[number];
-
-function focusControl(chapter: Chapter, editGoal = false) {
-  const target = document.getElementById(chapter.target);
-  const goal =
-    editGoal && chapter.id === 'run'
-      ? target?.querySelector<HTMLElement>('.starter[open] #starter-goal')
-      : null;
-  const control = goal ?? target?.querySelector<HTMLElement>(chapter.control) ?? target;
-  control?.focus({ preventScroll: true });
-  control?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-}
-
-function revealChapter(chapter: Chapter) {
-  document.getElementById(chapter.target)?.scrollIntoView({ block: 'start', behavior: 'instant' });
-}
-
-function linkedChapter(hash: string) {
-  if (hash === '#top') return 'handoff';
-  if (hash === '#workbench') return 'main';
-  return chapters.find((chapter) => '#' + chapter.target === hash)?.id ?? null;
-}
-
-export function useWalkthrough() {
-  const [step, setStep] = useState<WalkthroughStep | null>(() =>
-    location.hash === '#walkthrough' ? 'handoff' : null,
-  );
-  const landing = useRef<Chapter | null>(null);
-  useEffect(() => {
-    function followLink() {
-      const hash = location.hash;
-      if (hash === '#walkthrough') setStep('handoff');
-      else setStep((current) => (current ? linkedChapter(hash) : null));
-    }
-    window.addEventListener('hashchange', followLink);
-    return () => window.removeEventListener('hashchange', followLink);
-  }, []);
-  useLayoutEffect(() => {
-    if (step || !landing.current) return;
-    const chapter = landing.current;
-    landing.current = null;
-    if (chapter.id === 'handoff') {
-      document.getElementById('start-walkthrough')?.focus({ preventScroll: true });
-      document.getElementById('page-title')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    } else {
-      revealChapter(chapter);
-      focusControl(chapter);
-    }
-  }, [step]);
-
-  function goTo(destination: WalkthroughStep) {
-    if (step === destination) revealChapter(chapters.find((chapter) => chapter.id === destination)!);
-    else setStep(destination);
-  }
-
-  function followPageLink(event: MouseEvent) {
-    if (
-      !step ||
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.altKey ||
-      event.shiftKey
-    )
-      return;
-    const link = event.target instanceof Element ? event.target.closest('a') : null;
-    const destination = linkedChapter(link?.getAttribute('href') ?? '');
-    if (destination) {
-      event.preventDefault();
-      goTo(destination);
-    }
-  }
-
-  function end() {
-    const chapter = chapters.find((entry) => entry.id === step);
-    if (!chapter) return;
-    landing.current = chapter;
-    if (location.hash === '#walkthrough') {
-      history.replaceState(
-        history.state,
-        '',
-        location.pathname + location.search + (step === 'handoff' ? '' : '#' + chapter.target),
-      );
-    }
-    setStep(null);
-  }
-  return { step, goTo, end, followPageLink };
-}
 
 interface Props {
   step: WalkthroughStep;
   handoff: HandoffState | null;
   onStep: (step: WalkthroughStep) => void;
   onEnd: () => void;
+  onHome: () => void;
   pair: EnrichedPairing | null;
   main: ModelSpec;
   assumptions: WorkloadAssumptions;
@@ -154,14 +30,18 @@ function hint({ step, handoff, pair, main, assumptions, oversight }: Props) {
         return 'At your current split the helper handles the task. Try an example or go to Estimate to share the work.';
       if (handoff?.phase === 'awaiting-human')
         return handoff.gate === 'plan'
-          ? 'Choose a direction below the bots, then approve the plan at the brass switch. Select Watch through to play the rest.'
+          ? {
+              page: 'Choose an opening for the repair-day page.',
+              notes: 'Choose what should lead the workshop summary.',
+              files: 'Choose how to tidy the fields in these files.',
+            }[handoff.scenarioId] + ' Then approve the plan at the brass switch.'
           : 'The helper has an edit for you to review. Read it, then use the brass switch to approve it.';
       if (handoff?.phase === 'complete')
         return handoff.approved
-          ? 'You reviewed this example. Choose Next to try a planner for your own work.'
+          ? 'You reviewed the result. Take that same task forward, or try a different handoff.'
           : 'Read the example result. You can mark it reviewed at the brass switch, try another task, or move on.';
       if (handoff?.phase === 'executing')
-        return 'The helper is carrying out the plan. Its example result will appear under the bots.';
+        return 'The helper is carrying out your plan. Its result will appear underneath the terminals.';
       return oversight === 'light-touch'
         ? 'In Light touch, the helper starts when the plan is ready. You review the finished result.'
         : 'Follow a local example from the planner to the helper. The brass switch is your checkpoint.';
@@ -206,7 +86,7 @@ function hint({ step, handoff, pair, main, assumptions, oversight }: Props) {
         );
       }
       return (
-        'Add your goal to the starter prompt. It includes your model choices and ' +
+        'Add a goal or use the example task. Your prompt includes both models and ' +
         OVERSIGHT[oversight].label +
         ' review instructions. Copy it into your chosen tool.'
       );
@@ -239,9 +119,7 @@ export function Walkthrough(props: Props) {
       jump.querySelector<HTMLButtonElement>('[aria-current="step"]')?.focus({ preventScroll: true });
     else title.current?.focus({ preventScroll: true });
     const page = target.closest('.workbench-page');
-    const box = target.getBoundingClientRect();
-    if (!page || box.top < 7 || box.bottom > page.getBoundingClientRect().bottom - 7)
-      target.scrollIntoView({ behavior: 'instant', block: 'start' });
+    if (page) page.scrollTop = 0;
   }, [chapter]);
   useEffect(() => {
     function escape(event: KeyboardEvent) {
@@ -275,16 +153,16 @@ export function Walkthrough(props: Props) {
   }
 
   return (
-    <aside className="walkthrough" aria-label="Site walkthrough">
-      <div className="site-width walk-inner">
-        <nav className="walk-chapters" aria-label="Walkthrough steps">
+    <>
+      <header className="walk-head">
+        <Brand onHome={props.onHome} />
+        <nav className="walk-chapters" aria-label="Walkthrough steps" style={{ '--step-index': index }}>
           {chapters.map((item, i) => (
             <Button
               key={item.id}
               id={'walk-' + item.id}
               onKeyDown={(event) => navigateChapters(event, i)}
               aria-current={step === item.id ? 'step' : undefined}
-              aria-describedby={step === item.id ? 'walk-hint' : undefined}
               aria-label={'Step ' + (i + 1) + ' of ' + chapters.length + ', ' + item.label}
               onClick={() => onStep(item.id)}
             >
@@ -292,36 +170,43 @@ export function Walkthrough(props: Props) {
             </Button>
           ))}
         </nav>
-        <div className="walk-copy">
-          <h2 ref={title} id="walk-title" tabIndex={-1} aria-describedby="walk-hint">
-            <small>
-              Walkthrough · {index + 1} of {chapters.length}
-            </small>
-            {chapter.title}
-          </h2>
-          <p id="walk-hint">{hint(props)}</p>
+        <Button className="walk-exit" onClick={onEnd} aria-label="Exit walkthrough">
+          <X size={15} aria-hidden="true" /> Exit
+        </Button>
+      </header>
+      <div className="walk-copy">
+        {(step === 'main' || step === 'helper') && (
+          <img
+            className="walk-portrait"
+            src={'/models/' + (step === 'main' ? 'main' : 'helper') + '.webp'}
+            width="90"
+            height="90"
+            alt=""
+          />
+        )}
+        <div className="walk-ordinal">
+          Walkthrough <span aria-hidden="true">/</span> {String(index + 1).padStart(2, '0')} of{' '}
+          {String(chapters.length).padStart(2, '0')}
         </div>
-        <div className="walk-actions">
-          <Button className="walk-key text-action" onClick={() => focusControl(chapter, true)}>
-            Try this step
-          </Button>
-          {previous && (
-            <Button className="text-action" onClick={() => onStep(previous.id)}>
-              <ArrowLeft size={14} strokeWidth={1.6} />
-              Back
-            </Button>
-          )}
-          <Button className="button primary" onClick={() => (next ? onStep(next.id) : onEnd())}>
-            {next ? 'Next' : 'Finish'}
-            {next ? <ArrowRight size={15} strokeWidth={1.6} /> : <Check size={15} strokeWidth={1.6} />}
-          </Button>
-          {next && (
-            <Button className="text-action" onClick={onEnd}>
-              Exit
-            </Button>
-          )}
-        </div>
+        <h1 ref={title} id="walk-title" tabIndex={-1} aria-describedby="walk-hint">
+          {chapter.title} <em>{chapter.accent}</em>
+        </h1>
+        <p id="walk-hint">{hint(props)}</p>
       </div>
-    </aside>
+      <div className="walk-actions">
+        <Button className="walk-key text-action" onClick={() => focusControl(chapter, true)}>
+          Try this step
+        </Button>
+        {previous && (
+          <Button className="walk-back" onClick={() => onStep(previous.id)}>
+            <ArrowLeft size={15} aria-hidden="true" /> Back
+          </Button>
+        )}
+        <Button className="button primary" onClick={() => (next ? onStep(next.id) : onEnd())}>
+          {chapter.next}
+          {next ? <ArrowRight size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
+        </Button>
+      </div>
+    </>
   );
 }

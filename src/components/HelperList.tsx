@@ -209,6 +209,7 @@ function Row({
   );
 }
 interface ListProps {
+  guided?: boolean;
   pairs: EnrichedPairing[];
   selected: string | undefined;
   saves: Record<string, boolean>;
@@ -234,7 +235,7 @@ export function HelperList(p: ListProps) {
   return (
     <section id="helpers" className="helper-list" aria-labelledby="helpers-heading">
       <div className="section-line">
-        <h2 id="helpers-heading">Choose a helper</h2>
+        <h2 id="helpers-heading">{p.guided ? 'Available helpers' : 'Choose a helper'}</h2>
         <Button className="text-action" onClick={p.onCustom}>
           <Plus size={14} strokeWidth={1.6} />
           Custom helper

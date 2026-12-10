@@ -8,15 +8,17 @@ export function OrchestratorTabs({
   selected,
   onSelect,
   assumptions,
+  guided = false,
 }: {
   selected: string;
   onSelect: (id: string) => void;
   assumptions: WorkloadAssumptions;
+  guided?: boolean;
 }) {
   return (
     <section id="planner" className="planner-section" aria-labelledby="planner-title">
       <div className="section-line">
-        <h2 id="planner-title">Choose a main AI</h2>
+        <h2 id="planner-title">{guided ? 'Solo estimates' : 'Choose a main AI'}</h2>
         <span>Estimated solo cost per 750k English words</span>
       </div>
       <div className="main-options" id="main-options" role="group" aria-label="Main AI">

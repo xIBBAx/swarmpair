@@ -3,9 +3,22 @@ import { BRAND_PATHS } from '../lib/artwork';
 import type { ActiveSheet } from '../types/swarmpair';
 import { Button } from './Controls';
 
-export function Brand() {
+export function Brand({ onHome }: { onHome?: () => void }) {
   return (
-    <a className="brand" href="#top" aria-label="SwarmPair home">
+    <a
+      className="brand"
+      href="#top"
+      aria-label="SwarmPair home"
+      onClick={
+        onHome
+          ? (event) => {
+              if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+              event.preventDefault();
+              onHome();
+            }
+          : undefined
+      }
+    >
       <svg viewBox="0 0 220 215" aria-hidden="true">
         {BRAND_PATHS.map((d, i) => (
           <path key={d} d={d} fill={i === 2 ? 'var(--accent-green)' : 'currentColor'} />

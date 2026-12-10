@@ -3,19 +3,24 @@ import { ArrowDown, ArrowRight, Check, Compass } from 'lucide-preact';
 import { OVERSIGHT, SCENARIOS, type Oversight } from '../data/workbench';
 import type { EnrichedPairing, HandoffState, ModelSpec, ScenarioId } from '../types/swarmpair';
 import { deltaLabel, formatUsd } from '../lib/economics';
-import type { WalkthroughStep } from './Walkthrough';
+import { loadWalkthrough, type WalkthroughStep } from '../lib/walkthrough';
 import { BotHardware } from './BotHardware';
 import { Button } from './Controls';
 
 interface Props {
+  tourLoadFailed: boolean;
   onWalkthrough: () => void;
   tourStep: WalkthroughStep | null;
-  onGuidedHandoff: (state: HandoffState) => void;
+  onGuidedHandoff: (example: GuidedExample) => void;
   main: ModelSpec;
   pair: EnrichedPairing | null;
   share: number;
   oversight: Oversight;
   onOversight: (o: Oversight) => void;
+}
+export interface GuidedExample {
+  stage: HandoffState;
+  goal: string;
 }
 interface Run {
   stage: HandoffState;
@@ -56,9 +61,13 @@ export function HeroStage({
   oversight,
   onOversight,
   onWalkthrough,
+  tourLoadFailed,
   tourStep,
   onGuidedHandoff,
 }: Props) {
+  const warmWalkthrough = () => {
+    void loadWalkthrough().catch(() => {});
+  };
   const [run, setRun] = useState<Run>(idle);
   const [rules, setRules] = useState(false);
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -136,8 +145,9 @@ export function HeroStage({
   }, [tourStep, pair?.pairing.id, phase]);
 
   useEffect(() => {
-    if (tourStep === 'handoff') onGuidedHandoff(stage);
-  }, [tourStep, stage, onGuidedHandoff]);
+    if (tourStep === 'handoff')
+      onGuidedHandoff({ stage, goal: task.plan + ' ' + task.tweak[tweak] + '.' });
+  }, [tourStep, stage, task, tweak, onGuidedHandoff]);
   const gateLabel =
     phase === 'awaiting-human'
       ? stage.gate === 'plan'
@@ -174,12 +184,21 @@ export function HeroStage({
             Build a pair <ArrowDown size={16} strokeWidth={1.6} />
           </a>
           {!tourStep && (
-            <Button id="start-walkthrough" className="text-action" onClick={onWalkthrough}>
+            <Button
+              id="start-walkthrough"
+              className="text-action"
+              onPointerEnter={warmWalkthrough}
+              onFocus={warmWalkthrough}
+              onClick={onWalkthrough}
+            >
               <Compass size={16} strokeWidth={1.6} />
               Take a walkthrough
             </Button>
           )}
         </div>
+        {tourLoadFailed && (
+          <p role="status">The walkthrough could not load. Select Take a walkthrough to retry.</p>
+        )}
       </div>
       <div
         className="live-stage"

@@ -77,7 +77,9 @@ function StarterPrompt({
   pair,
   oversight,
   mainShare,
+  exampleGoal,
 }: {
+  exampleGoal?: string;
   pair: EnrichedPairing;
   oversight: Oversight;
   mainShare: number;
@@ -134,6 +136,11 @@ function StarterPrompt({
           onInput={(e) => setGoal(e.currentTarget.value)}
           placeholder="For example, turn my notes into a one-page brief."
         />
+        {exampleGoal && !goal.trim() && (
+          <Button className="text-action walk-example" onClick={() => setGoal(exampleGoal)}>
+            Use the example task
+          </Button>
+        )}
         <p>{roles}</p>
         <p>{checkpoints}</p>
         <Button className="button primary" onClick={copy}>
@@ -165,46 +172,69 @@ export function RunYourPair({
   pair,
   oversight,
   mainShare,
+  guided = false,
+  exampleGoal,
 }: {
+  guided?: boolean;
+  exampleGoal?: string;
   pair: EnrichedPairing | null;
   oversight: Oversight;
   mainShare: number;
 }) {
+  const tools = (
+    <div className="tool-tracks">
+      {tracks.map((track) => (
+        <section key={track.title} className="tool-track">
+          <header>
+            <h3>{track.title}</h3>
+            {track.format && <span>{track.format}</span>}
+          </header>
+          <ul>
+            {track.tools.map((t) => (
+              <li key={t.repo}>
+                <div className="tool-line">
+                  <h4>
+                    <a href={'https://github.com/' + t.repo} target="_blank" rel="noopener noreferrer">
+                      {t.name} <ArrowUpRight size={14} strokeWidth={1.6} />
+                    </a>
+                  </h4>
+                  <small>
+                    {t.license}
+                    {t.format !== 'Desktop' && ' · ' + t.format}
+                  </small>
+                </div>
+                <p>{t.use}</p>
+                <a className="guide-link" href={t.url} target="_blank" rel="noopener noreferrer">
+                  {t.guide} <ArrowUpRight size={12} strokeWidth={1.6} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
   return (
     <section className="directory site-width" aria-labelledby="directory-title" id="run-tools">
-      <h2 id="directory-title">Run your pair</h2>
-      {pair && <StarterPrompt pair={pair} oversight={oversight} mainShare={mainShare} />}
-      <div className="tool-tracks">
-        {tracks.map((track) => (
-          <section key={track.title} className="tool-track">
-            <header>
-              <h3>{track.title}</h3>
-              {track.format && <span>{track.format}</span>}
-            </header>
-            <ul>
-              {track.tools.map((t) => (
-                <li key={t.repo}>
-                  <div className="tool-line">
-                    <h4>
-                      <a href={'https://github.com/' + t.repo} target="_blank" rel="noopener noreferrer">
-                        {t.name} <ArrowUpRight size={14} strokeWidth={1.6} />
-                      </a>
-                    </h4>
-                    <small>
-                      {t.license}
-                      {t.format !== 'Desktop' && ' · ' + t.format}
-                    </small>
-                  </div>
-                  <p>{t.use}</p>
-                  <a className="guide-link" href={t.url} target="_blank" rel="noopener noreferrer">
-                    {t.guide} <ArrowUpRight size={12} strokeWidth={1.6} />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
+      <h2 id="directory-title">{guided && pair ? 'Starter prompt' : 'Run your pair'}</h2>
+      {pair && (
+        <StarterPrompt
+          pair={pair}
+          oversight={oversight}
+          mainShare={mainShare}
+          exampleGoal={exampleGoal}
+        />
+      )}
+      {guided && pair ? (
+        <details className="walk-tools">
+          <summary>
+            Choose a tool to run the prompt <ChevronDown size={15} />
+          </summary>
+          {tools}
+        </details>
+      ) : (
+        tools
+      )}
     </section>
   );
 }
