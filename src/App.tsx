@@ -22,6 +22,7 @@ import { HeroStage, type GuidedExample } from './components/HeroStage';
 import { OrchestratorTabs } from './components/OrchestratorTabs';
 import { HelperList, type SortMode } from './components/HelperList';
 import { PairEstimate } from './components/PairEstimate';
+import { BenchmarkEvidence } from './components/BenchmarkEvidence';
 import type { ActiveSheet, EnrichedPairing, PairingEntry } from './types/swarmpair';
 
 export default function App({
@@ -272,6 +273,7 @@ export default function App({
             guided={tour.step === 'run'}
           />
           {returnToWalkthrough('run')}
+          {!tour.step && <BenchmarkEvidence />}
         </main>
         <QuietFooter
           local={

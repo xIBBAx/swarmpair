@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Offline benchmark manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "suite", "evidence", "tasks", "arms", "repeats", "seed", "budget"],
+  "properties": {
+    "schemaVersion": {"const": 1}, "suite": {"const": "builtin-smoke-v1"}, "evidence": {"const": "mock"},
+    "tasks": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+    "arms": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["solo", "pair", "swarm"]}},
+    "repeats": {"type": "integer", "minimum": 1, "maximum": 10}, "seed": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+    "budget": {"type": "object", "additionalProperties": false, "required": ["tokens", "virtualMicroUsd", "timeoutMs"], "properties": {"tokens": {"type": "integer", "minimum": 1, "maximum": 1000000}, "virtualMicroUsd": {"type": "integer", "minimum": 1, "maximum": 1000000000}, "timeoutMs": {"type": "integer", "minimum": 100, "maximum": 60000}}}
+  }
+}

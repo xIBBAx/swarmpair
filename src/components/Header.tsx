@@ -43,6 +43,7 @@ export function Header({
           <a className="desktop-nav" href="#workbench">
             Workbench
           </a>
+          <a className="desktop-nav" href="#benchmarks">Benchmarks</a>
           <a href="#run-tools" aria-label="Run your pair">
             <span className="desktop-nav">Run your pair</span>
             <span className="mobile-nav">Tools</span>
