@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "evidence": "mock",
+  "suite": "builtin-smoke-v1",
+  "runId": "mock-d507deec-8509-43e6-b94f-08502daab25b",
+  "manifestHash": "9ec4beb14e771b7a7040adf0994e60dbf1096131ae6ecb8e4ba357ea95085f0a",
+  "actualApiUsd": 0,
+  "arms": [
+    {
+      "arm": "solo",
+      "scheduled": 6,
+      "completed": 6,
+      "fixtureChecksPassed": 6,
+      "failures": 0
+    },
+    {
+      "arm": "pair",
+      "scheduled": 6,
+      "completed": 6,
+      "fixtureChecksPassed": 6,
+      "failures": 0
+    },
+    {
+      "arm": "swarm",
+      "scheduled": 6,
+      "completed": 6,
+      "fixtureChecksPassed": 6,
+      "failures": 0
+    }
+  ]
+}

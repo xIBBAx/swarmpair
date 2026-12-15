@@ -10,3 +10,4 @@ dist/
 .ruff_cache/
 /test-results/
 /playwright-report/
+/bench/runs/

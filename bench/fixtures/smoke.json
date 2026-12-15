@@ -1,0 +1,1 @@
+{"schemaVersion":1,"suite":"builtin-smoke-v1","evidence":"mock","tasks":["arithmetic","strings","arrays"],"arms":["solo","pair","swarm"],"repeats":2,"seed":42,"budget":{"tokens":2000,"virtualMicroUsd":10000,"timeoutMs":10000}}

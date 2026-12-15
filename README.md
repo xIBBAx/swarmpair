@@ -45,3 +45,10 @@ blender --background --python-exit-code 1 --python design/terminals.py -- ./term
 ```
 
 Copy the resulting `main.webp` and `helper.webp` into `public/models/`.
+
+## Offline benchmark verification
+
+Run `npm run test:bench` and see [bench/README.md](./bench/README.md) for the
+mock-only experiment runner, artifact verification and export commands. Open
+`#benchmarks` to inspect the offline smoke report. Scripted fixture outcomes are
+not measured AI performance; real-model results are not available.
